@@ -1,0 +1,14 @@
+# canli-ceviri ayarlari (Faz 2). Komut satirindan gecici olarak degistirilebilir: run.py --help
+# Varsayilanlar Faz 1 secimlerinden: docs/BAGLAM.md "Kararlar".
+
+[yaziya_dokme]
+parca_ms = 560          # 160 / 560 / 1120 (Faz 1: 560 ile 1120 ayirt edilemedi, 560 daha az gecikmeli)
+cumle_sonu_ms = 800     # 800 ya da 400 (400: kesin metin ~0,5 sn erken, WER 9,23 -> 9,79)
+cihaz = "gpu"           # "gpu" ya da "cpu"
+
+[ceviri]
+nicemleme = "q8"        # "q8" (Q8_0) ya da "q4" (Q4_K_M)
+taslak_araligi_sn = 1.5 # konusma surerken Turkce taslagin en sik yenilenme araligi
+
+[gosterim]
+ingilizce_gizle = false

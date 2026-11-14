@@ -2118,3 +2118,7 @@ ram_free_gb=1.54 ram_total_gb=16.98
 gpu_used_mib=3038
 server_procs=0 
 ```
+
+### 2026-11-14 19:59:11 +0300 - not
+
+FAZ 2 basladi (uygulama ajani). Sartname docs/faz2/SARTNAME.md. Bu gunluk (docs/faz2/GUNLUK.md) degil, docs/faz1/GUNLUK.md'ye yazan runlog yerine faz2 icin ayri gunluk kullanilacak; bu not faz1 gunlugune duser.

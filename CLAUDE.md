@@ -19,8 +19,13 @@ Durum (14 Kas 2026): Faz 1'de modeller seçildi (yazıya dökme Nemotron İngili
 
 ## Komutlar
 ```powershell
-# henuz yok - ilk calisan surumle doldurulur
+.\.venv\Scripts\python.exe run.py                      # canlı çeviri (sistem sesi); Ctrl+C ile kapanır
+.\.venv\Scripts\python.exe run.py --esik 400           # cümle sonu eşiği 400 ms (diğer seçenekler: run.py --help)
+.\.venv\Scripts\python.exe run.py --dosya klip.wav     # sistem sesi yerine WAV dosyası (test)
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider    # bütün testler (model gerekmez)
+.\.venv\Scripts\python.exe bench\faz2_check.py         # Faz 2 kabul koşusu (iki model; boş RAM >= 2 GB)
 ```
+Kullanıcı kılavuzu: `docs/faz2/KULLANIM.md`. Faz 2 günlüğü: `docs/faz2/GUNLUK.md` (`RUNLOG_GUNLUK=docs/faz2/GUNLUK.md` ile `bench/runlog.py`).
 
 ## Projeye özgü kurallar
 - İnternete ses ya da metin gönderilmez; model indirme dışında ağ çağrısı yok.

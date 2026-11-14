@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import os
 import re
 import subprocess
 import sys
@@ -20,7 +21,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-GUNLUK = ROOT / "docs" / "faz1" / "GUNLUK.md"
+# RUNLOG_GUNLUK selects the journal (relative to the project root); default: Faz 1's journal.
+GUNLUK = ROOT / os.environ.get("RUNLOG_GUNLUK", "docs/faz1/GUNLUK.md")
 LOG_DIR = ROOT / "out" / "logs"
 
 
@@ -30,7 +32,8 @@ def now_str() -> str:
 
 def append(text: str) -> None:
     GUNLUK.parent.mkdir(parents=True, exist_ok=True)
-    old = GUNLUK.read_bytes() if GUNLUK.exists() else "# GUNLUK - Faz 1 parca 1-4\n\n".encode("utf-8")
+    title = f"# GUNLUK - {GUNLUK.parent.name}\n\nbench/runlog.py yazar; yalniz ekleme.\n\n"
+    old = GUNLUK.read_bytes() if GUNLUK.exists() else title.encode("utf-8")
     data = old + text.encode("utf-8")
     with open(GUNLUK, "wb") as fh:
         fh.write(data)
