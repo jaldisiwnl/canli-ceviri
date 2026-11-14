@@ -141,3 +141,42 @@ etiket eşlemesi ayrı dosyada durur ve pencerede gösterilmez.
 
 Değişmeyenler: adaylar (M4 dahil), test kümeleri, seçim kuralı 1-4, bütçe sayıları (3500 / 1500 MiB), gecikme hedefi
 (ortanca ≤ 3 sn, p90 ≤ 5 sn), disk ve ağ sınırları, alet sınamaları.
+
+---
+
+# Sürüm 3 (14.11.2026 11:40) — sürüm 2 kodlanırken çıkan dört düzeltme
+
+Aşama K'nin yazıya dökme kısmı 11:40'ta başladı (bu değişikliklerden etkilenmez). Çeviri ölçümleri ve kör değerlendirme
+henüz koşmadı; aşağıdakiler onlardan ÖNCE yazıldı. Dayanak: `GUNLUK.md` "Gözlemler ve kuşkular"ın sürüm 2 turundaki maddeleri.
+
+**D11 — M4 cümle cümle çevirir:** NLLB cümle düzeyinde eğitilmiş bir modeldir; çok cümleli paragrafın yalnız ilk
+cümlelerini çeviriyor (ajan gözlemi). M4'e giden metin önce cümlelere bölünür, çeviriler boşlukla birleştirilir. Bölücü
+belirlenimci olmalı, testi yazılmalı, hangisi olduğu sonuç tablosunda yazmalı. Yalnız M4'e uygulanır (öteki adaylar
+paragrafı kendisi işliyor). Neden: paragrafı kesen bir model chrF++'ta haksız düşük çıkar; ölçmek istediğimiz kesme
+hatası değil çeviri kalitesi. Uygulamada girdi zaten cümle/satır olacak.
+
+**D12 — Kör değerlendirme kümesi yeniden tanımlandı (D9'un soru seçimi kısmının yerine):** 30 satır =
+10 döküm satırı (seçilen yazıya dökme modelinin GigaSpeech çıktısı; D9'daki gibi) + 10 konuşma alanı cümlesi (yarış
+kümesindeki konuşma alanı paragrafları cümlelere bölünür; 5-25 kelimelik cümlelerden tohumlu seçim) + 10 sosyal alan
+kısa satırı (≤ 25 kelime, tohumlu). Dört aday (M1q8, M2, M3, M4) bu 30 satırı doğrudan çevirir (bağlam 1024, yarıştaki
+istem biçimleri, açgözlü). Referans gerekmez. Neden: konuşma alanı satırları paragraf olduğu için "≤ 25 kelime" süzgeci
+bizim işe en yakın alanı neredeyse tamamen dışarıda bırakıyordu. D9'un geri kalanı (sıra karıştırma, gizli etiket, tek
+"en iyi", "kabul edilemez" işareti, tkinter, kaldığı yerden sürme) aynen durur.
+
+**D13 — Kör değerlendirmede birleştirme kuralı:** baştaki/sondaki boşluk ve sondaki cümle noktalaması (. ! ? …) dışında
+aynı olan çeviriler tek seçenekte birleşir; ilk sıradaki yazımı gösterilir, puan birleşen bütün adaylara yazılır.
+Neden: yalnız son noktası farklı iki seçenek ("Ah, dinleniyordum." / "Ah, dinleniyordum") yargılanan şey değil; Selim'e
+gereksiz okuma yükü bindirir. Büyük/küçük harf ve iç noktalama farkı birleştirilmez.
+
+**D14 — Çeviri süresi kümesi (D4'teki "≤ 25 kelimelik 100 satır"ın yerine):** 100 satır = 34 döküm satırı + 33 konuşma
+alanı cümlesi + 33 sosyal alan kısa satırı (D12 ile aynı yapım, ayrı tohum; kör değerlendirme satırlarıyla kesişmez).
+Neden: süre uygulamadaki gerçek satır türünde ölçülsün; önceki kümede konuşma alanından hiç satır yoktu.
+
+**D15 — Cümle sonu eşiğinin doğruluğa etkisi:** Aşama K'ye iki yapılandırma eklenir: A1 ve A2, GPU, 560 ms, eşik 400 ms
+(öteki bütün WER ölçümleri 800 ms'de). Neden: eşiği 400 ms'ye indirmek küçük örnekte kesin metin gecikmesini 0,75 → 0,20 sn
+düşürdü; bunun hata oranına bedeli ölçülmeden eşik seçilemez.
+Bilinen boşluk: kısa eşik cümleleri daha sık böler; bölünmüş cümlenin ÇEVİRİ kalitesine etkisi Faz 1'de ölçülmüyor.
+Bu, Faz 2'nin gerçek kullanım kapısında (10 dakikalık video) iki eşikle denenerek karara bağlanır.
+
+Not (değişiklik değil): M3 için jinja biçimi kuralla seçildi (ayar diliminde 48,18; readme 46,83). 1,35 puanlık fark
+60 satırda gürültü olabilir; seçim kuralı "en yüksek" olduğu için sonuç geçerlidir, raporda bu çekinceyle yazılır.
