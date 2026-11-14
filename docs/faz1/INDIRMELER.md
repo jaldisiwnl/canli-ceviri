@@ -1,0 +1,17 @@
+# INDIRMELER - Faz 1
+
+`bench/fetch.py` yazar; elle duzenlenmez.
+
+| zaman | kaynak | dosya | bayt | sha256 (olculen) | yayimci sha256 | eslesme | bos disk once (GB) |
+|---|---|---|---|---|---|---|---|
+| 2026-11-14 09:46:47 | github:NVIDIA/NeMo-Speech.cpp@v0.3.0 | tools/zips/nemo-speech-0.3.0-windows-x86_64-cpu.zip | 8694509 | `4ed9740e361e4653f56c3dce7d1e81883a1c8b831c1bd7d01567fff1130b5b05` | `4ed9740e361e4653f56c3dce7d1e81883a1c8b831c1bd7d01567fff1130b5b05` | EVET | 26.17 |
+| 2026-11-14 09:46:59 | github:NVIDIA/NeMo-Speech.cpp@v0.3.0 | tools/zips/nemo-speech-0.3.0-windows-x86_64-cuda.zip | 508625181 | `d0d32ae1bf6ee0534767a47b2aa0e9e2ff6fe39643465c0baae9301d04f6ed42` | `d0d32ae1bf6ee0534767a47b2aa0e9e2ff6fe39643465c0baae9301d04f6ed42` | EVET | 26.16 |
+| 2026-11-14 09:47:02 | github:ggml-org/llama.cpp@b12375 | tools/zips/llama-b12375-bin-win-cuda-13.5-x64.zip | 202785482 | `63b72430c8b6b5fc2b5e61041b86d792c4afefada23999c1dff73a2e12ca2ef1` | `63b72430c8b6b5fc2b5e61041b86d792c4afefada23999c1dff73a2e12ca2ef1` | EVET | 25.65 |
+| 2026-11-14 09:47:08 | github:ggml-org/llama.cpp@b12375 | tools/zips/cudart-llama-bin-win-cuda-13.5-x64.zip | 426314199 | `c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba` | `c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba` | EVET | 25.45 |
+| 2026-11-14 09:48:33 | hf:nvidia/nemotron-speech-streaming-en-0.6b@main/nemotron-speech-streaming-en-0.6b.q8_0.gguf | models/asr/nemotron-speech-streaming-en-0.6b.q8_0.gguf | 699872960 | `d9a01898d2a611c8764e23a1c2f45e70bbd5a425dc4de93692ac951dd603812d` | `d9a01898d2a611c8764e23a1c2f45e70bbd5a425dc4de93692ac951dd603812d` | EVET | 23.34 |
+| 2026-11-14 09:48:45 | hf:nvidia/nemotron-3.5-asr-streaming-0.6b@main/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf | models/asr/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf | 742090464 | `3fc991d3badad7277c11030a7519832cddaf2057aafed6d4b25147e953a070b1` | `3fc991d3badad7277c11030a7519832cddaf2057aafed6d4b25147e953a070b1` | EVET | 22.64 |
+| 2026-11-14 09:48:57 | hf:nvidia/parakeet-tdt-0.6b-v3@main/parakeet-tdt-0.6b-v3.q8_0.gguf | models/asr/parakeet-tdt-0.6b-v3.q8_0.gguf | 713975456 | `e3880d0aaaaf2c308ea2c35016b2b895c423eb3fda924c1b463d1c19b7f4d32e` | `e3880d0aaaaf2c308ea2c35016b2b895c423eb3fda924c1b463d1c19b7f4d32e` | EVET | 21.66 |
+| 2026-11-14 10:01:08 | hf:tencent/Hy-MT2-1.8B-GGUF@main/Hy-MT2-1.8B-Q8_0.gguf | models/mt/Hy-MT2-1.8B-Q8_0.gguf | 1908528192 | `5c3fe0b1408a5ceb0143184ef247b11b579c525f4b02b060e6c851bb76fef1a4` | `5c3fe0b1408a5ceb0143184ef247b11b579c525f4b02b060e6c851bb76fef1a4` | EVET | 22.23 |
+| 2026-11-14 10:01:26 | hf:tencent/Hy-MT2-1.8B-GGUF@main/Hy-MT2-1.8B-Q4_K_M.gguf | models/mt/Hy-MT2-1.8B-Q4_K_M.gguf | 1133080448 | `dc5f44fcf1fa496ee7ad725982c0c8c553a4de00259b53af84c4b89fb0c06699` | `dc5f44fcf1fa496ee7ad725982c0c8c553a4de00259b53af84c4b89fb0c06699` | EVET | 20.32 |
+| 2026-11-14 10:36:10 | hf:bullerwins/translategemma-4b-it-GGUF@main/translategemma-4b-it-Q4_K_M.gguf | models/mt/translategemma-4b-it-Q4_K_M.gguf | 2489909312 | `7f7357c14abd9da4eb200b38b05da502cd6e10d7e1d403fbc9f78c19f3209b72` | `7f7357c14abd9da4eb200b38b05da502cd6e10d7e1d403fbc9f78c19f3209b72` | EVET | 19.19 |
+| 2026-11-14 10:37:00 | hf:shivnathtathe/nvidia_Riva-Translate-4B-Instruct-v2-GGUF@main/Riva-Translate-4B-Instruct-v2-Q4_K_M.gguf | models/mt/Riva-Translate-4B-Instruct-v2-Q4_K_M.gguf | 2759302464 | `03a1ff99ecc7b6f29ed22267de55ea2c55ffdc59e4f131d928f3dac7bb1279f0` | `03a1ff99ecc7b6f29ed22267de55ea2c55ffdc59e4f131d928f3dac7bb1279f0` | EVET | 19.81 |
