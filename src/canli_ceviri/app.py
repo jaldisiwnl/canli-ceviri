@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import socket
 import sys
 import time
 from collections.abc import Callable
@@ -93,9 +94,59 @@ def print_summary(out: Callable[[str], None], summ: dict[str, object]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    s, _ = parse_args(argv)
+    s, args = parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", newline="\n")  # type: ignore[union-attr]
+    set_console_title(WINDOW_TITLE)
+    busy = ports_in_use([ASR_PORT, MT_PORT])
+    if busy:
+        old_cp = enable_windows_console()
+        print(f"Canlı Çeviri zaten açık (port {', '.join(map(str, busy))} kullanımda). Açık olan pencereyi kullan;\n"
+              "bu ikinci pencere hiçbir şeyi başlatmadı ve çalışan oturuma dokunmadı.")
+        restore_windows_console(old_cp)
+        return pause_if(args.pencere, 2)
+    try:
+        code = _run_main(s)
+    except Exception as exc:  # noqa: BLE001 - shown to the user instead of a vanishing window
+        print(f"\nBeklenmeyen hata: {type(exc).__name__}: {exc}")
+        code = 1
+    return pause_if(args.pencere and code != 0, code)
+
+
+WINDOW_TITLE = "Canlı Çeviri"
+
+
+def set_console_title(title: str) -> None:
+    if sys.platform == "win32":
+        import ctypes  # noqa: PLC0415
+
+        ctypes.windll.kernel32.SetConsoleTitleW(title)
+
+
+def ports_in_use(ports: list[int]) -> list[int]:
+    """Ports on 127.0.0.1 that something already listens on (bind test; never connects to the owner)."""
+    busy = []
+    for p in ports:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.bind(("127.0.0.1", p))
+        except OSError:
+            busy.append(p)
+        finally:
+            s.close()
+    return busy
+
+
+def pause_if(cond: bool, code: int) -> int:
+    if cond:
+        try:
+            input("\nPencereyi kapatmak için Enter'a bas…")
+        except (EOFError, KeyboardInterrupt):
+            pass
+    return code
+
+
+def _run_main(s: Settings) -> int:
     old_cp = enable_windows_console()
     bus = EventBus()
     display = TerminalDisplay(sys.stdout, hide_english=s.hide_english)

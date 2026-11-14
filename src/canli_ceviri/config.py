@@ -70,6 +70,8 @@ def parse_args(argv: list[str] | None = None) -> tuple[Settings, argparse.Namesp
     ap.add_argument("--cihaz", choices=["gpu", "cpu"], help="yazıya dökmenin cihazı")
     ap.add_argument("--ingilizce-gizle", action="store_true")
     ap.add_argument("--dosya", help="sistem sesi yerine bir WAV dosyasını gerçek hızda besle (test)")
+    ap.add_argument("--pencere", action="store_true",
+                    help="masaüstü kısayolundan açılış: hata olursa pencere Enter'a basılana kadar açık kalır")
     args = ap.parse_args(argv)
     s = load(Path(args.ayarlar))
     if args.esik is not None:

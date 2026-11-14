@@ -4,17 +4,25 @@ Bilgisayardan çıkan İngilizce sesi (video, oyun, Discord…) canlı olarak te
 üstte İngilizce, altta Türkçe. Soluk satır taslaktır, cümle bitince parlak (kesin) hâline geçer.
 
 ## Başlatma
-1. Windows Terminal ya da PowerShell penceresi aç.
-2. Şunu yapıştır, Enter:
+1. Masaüstündeki **Canlı Çeviri** simgesine çift tıkla. "Canlı Çeviri" başlıklı bir terminal penceresi açılır.
+   (İkinci kez basarsan "zaten açık" der ve açık olana dokunmaz. Bir hata olursa pencere kapanmaz; mesajı okuyup
+   Enter'a basınca kapanır.)
+2. İkinci yol (kısayol yoksa): Windows Terminal ya da PowerShell aç, şunu yapıştır, Enter:
    ```powershell
    cd C:\Users\Selim\Desktop\canli-ceviri; .\.venv\Scripts\python.exe run.py
+   ```
+   Kısayol silindiyse ya da proje taşındıysa geri getirmek için (proje klasöründe):
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\kisayol-olustur.ps1
    ```
 3. "Yazıya dökme modeli yükleniyor…", "Çeviri modeli yükleniyor…" yazar (yaklaşık 10-20 sn).
 4. "Dinliyorum: <aygıt adı>" görünce videoyu/oyunu başlat. Aygıt adı, sesin çıktığı aygıt olmalı
    (kulaklık ya da hoparlör; SteelSeries Sonar kullanıyorsan "Sonar - Gaming" görünür).
 
 ## Kapatma
-5. Terminalde **Ctrl+C**. Kısa bir özet basar (kaç cümle çevrildi, gecikmenin ortancası ve p90'ı) ve kapanır.
+5. Terminalde **Ctrl+C** (ya da pencereyi kapat). Komut satırından açtıysan kısa bir özet basar (kaç cümle çevrildi,
+   gecikmenin ortancası ve p90'ı); kısayoldan açılan pencere kapanırken özet ekranda kalmaz ama
+   `out\oturumlar\` altındaki dosyaya yazılır.
    Arkada model kalmaz (pencereyi kapatsan bile Windows ikisini de kapatır).
 
 ## İki cümle sonu eşiğini denemek

@@ -467,3 +467,119 @@ server_procs=0
 15. **Terminalde yerinde güncellemeyi gerçek bir pencerede göremedim:** yeni konsol penceresi açıp ekran görüntüsü alma denemesi başarısız oldu (conhost başlatılan süreç hemen çıktı; muhtemelen Windows Terminal varsayılan terminal olarak devraldı, pencere tutamacı alınamadı). ANSI çıktısı testte doğrulandı (StringIO), Windows konsolunda görsel davranışı Selim'in ilk koşusu gösterecek. Bu deneme Selim'in ekranında kısa süre bir pencere açmış olabilir.
 16. **Kesin satır gecikmesi (uygulama ölçümü) ~1,39 sn ortanca;** bunun ~0,8 sn'si cümle sonu eşiği. `--esik 400` ile Faz 1 küçük örneğine göre ~0,5 sn kısalması beklenir; bu sürümde ölçülmedi (Selim deneyecek).
 17. **Bölüm D (sessizlikten sonra konuşma) uzun koşuda WER 20,6** (3 kesin metin, az kelime). Konuşma yakalandı (kapının istediği bu), ama oran yüksek; küçük örnek, hüküm değil.
+
+### 2026-11-14 21:12:56 +0300 - not
+
+Kisayol gorevi basladi. Selim'in uygulamasi acik olabilir: sunucu sureclerine ve 8280/8281'e dokunulmayacak; gercek oturum baslatilmayacak.
+
+### 2026-11-14 21:12:56 +0300 - Kisayol: oncesi durum (Selim'in oturumu acik mi)
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py --procs`
+- cikis kodu: 0 - sure: 0.2 sn - tam cikti: `out/logs/20261114-211256-Kisayol-oncesi-durum-Selim-in-oturumu-acik-mi.txt`
+- cikti (son 4 satir):
+```
+disk_free_gb=12.79
+ram_free_gb=2.17 ram_total_gb=16.98
+gpu_used_mib=6035
+server_procs=2 9556:nemo-speech.exe 27876:llama-server.exe
+```
+
+### 2026-11-14 21:12:56 +0300 - Kisayol olustur ve diskten geri oku
+
+- komut: `powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/kisayol-olustur.ps1`
+- cikis kodu: 0 - sure: 0.5 sn - tam cikti: `out/logs/20261114-211257-Kisayol-olustur-ve-diskten-geri-oku.txt`
+- cikti (son 6 satir):
+```
+exists=True
+path=C:\Users\Selim\Desktop\Canl� �eviri.lnk
+target=C:\Users\Selim\AppData\Local\Microsoft\WindowsApps\wt.exe
+arguments=new-tab --title "Canl� �eviri" --suppressApplicationTitle -d "C:\Users\Selim\Desktop\canli-ceviri" "C:\Users\Selim\Desktop\canli-ceviri\.venv\Scripts\python.exe" "C:\Users\Selim\Desktop\canli-ceviri\run.py" --pencere
+workdir=C:\Users\Selim\Desktop\canli-ceviri
+icon=C:\WINDOWS\System32\imageres.dll,76
+```
+
+### 2026-11-14 21:13:11 +0300 - Kisayol: ad ve argumanlar kod noktasi duzeyinde dogrulama
+
+- komut: `.\.venv\Scripts\python.exe bench/verify_shortcut.py`
+- cikis kodu: 0 - sure: 0.4 sn - tam cikti: `out/logs/20261114-211312-Kisayol-ad-ve-argumanlar-kod-noktasi-duzeyinde-dog.txt`
+- cikti (son 7 satir):
+```
+desktop entry: 'Canlı Çeviri.lnk' code points: U+0131 U+00C7 utf8: 43 61 6e 6c c4 b1 20 c3 87 65 76 69 72 69 2e 6c 6e 6b
+name matches 'Canl\u0131 \u00c7eviri.lnk': True; entries starting with 'Canl': 1
+target=C:\Users\Selim\AppData\Local\Microsoft\WindowsApps\wt.exe
+arguments=new-tab --title "Canlı Çeviri" --suppressApplicationTitle -d "C:\Users\Selim\Desktop\canli-ceviri" "C:\Users\Selim\Desktop\canli-ceviri\.venv\Scripts\python.exe" "C:\Users\Selim\Desktop\canli-ceviri\run.py" --pencere
+workdir=C:\Users\Selim\Desktop\canli-ceviri
+icon=C:\WINDOWS\System32\imageres.dll,76
+title argument has correct Turkish letters: True
+```
+
+### 2026-11-14 21:13:20 +0300 - Kisayolun komutu --help ile (model yuklenmez)
+
+- komut: `.\.venv\Scripts\python.exe run.py --pencere --help`
+- cikis kodu: 0 - sure: 0.5 sn - tam cikti: `out/logs/20261114-211321-Kisayolun-komutu-help-ile-model-yuklenmez.txt`
+- cikti (son 6 satir, 12 satir atlandi):
+```
+  --cihaz {gpu,cpu}    yazıya dökmenin cihazı
+  --ingilizce-gizle
+  --dosya DOSYA        sistem sesi yerine bir WAV dosyasını gerçek hızda besle
+                       (test)
+  --pencere            masaüstü kısayolundan açılış: hata olursa pencere
+                       Enter'a basılana kadar açık kalır
+```
+
+### 2026-11-14 21:13:21 +0300 - Kisayolun komutu birebir (run.py --pencere), Selim'in oturumu acikken: 'zaten acik' yolu; Enter stdin'den
+
+- komut: `.\.venv\Scripts\python.exe run.py --pencere`
+- cikis kodu: 2 - sure: 0.5 sn - tam cikti: `out/logs/20261114-211321-Kisayolun-komutu-birebir-run-py-pencere-Selim-in-o.txt`
+- cikti (son 4 satir):
+```
+Canlı Çeviri zaten açık (port 8280, 8281 kullanımda). Açık olan pencereyi kullan;
+bu ikinci pencere hiçbir şeyi başlatmadı ve çalışan oturuma dokunmadı.
+
+Pencereyi kapatmak için Enter'a bas…
+```
+
+### 2026-11-14 21:13:22 +0300 - Sonra: Selim'in sunuculari ayni PID'lerle calisiyor mu
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py --procs`
+- cikis kodu: 0 - sure: 0.2 sn - tam cikti: `out/logs/20261114-211322-Sonra-Selim-in-sunuculari-ayni-PID-lerle-calisiyor.txt`
+- cikti (son 4 satir):
+```
+disk_free_gb=12.79
+ram_free_gb=2.01 ram_total_gb=16.98
+gpu_used_mib=6005
+server_procs=2 9556:nemo-speech.exe 27876:llama-server.exe
+```
+
+### 2026-11-14 21:13:49 +0300 - Kisayol gorevi: tum testler
+
+- komut: `.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider`
+- cikis kodu: 0 - sure: 51.2 sn - tam cikti: `out/logs/20261114-211440-Kisayol-gorevi-tum-testler.txt`
+- cikti (son 3 satir):
+```
+........................................................................ [ 93%]
+.....                                                                    [100%]
+77 passed in 50.48s
+```
+
+### 2026-11-14 21:14:41 +0300 - Kural taramasi (Any / TODO), bos olmali
+
+- komut: `grep -rnE \bAny\b|TODO src bench tests scripts --include=*.py`
+- cikis kodu: 1 - sure: 0.1 sn - tam cikti: `out/logs/20261114-211441-Kural-taramasi-Any-TODO-bos-olmali.txt`
+
+### 2026-11-14 21:14:41 +0300 - Masaustune yazilan dosyalar (yalniz kisayol olmali; Canl* ile baslayan)
+
+- komut: `.\.venv\Scripts\python.exe -c from pathlib import Path;import time;d=Path.home()/'Desktop';print([p.name for p in d.iterdir() if p.stat().st_mtime>time.time()-3600 and p.is_file()])`
+- cikis kodu: 0 - sure: 0.1 sn - tam cikti: `out/logs/20261114-211441-Masaustune-yazilan-dosyalar-yalniz-kisayol-olmali-.txt`
+- cikti (son 1 satir):
+```
+['Canlı Çeviri.lnk', 'EE462_HW2_S.KAYNAR.pdf']
+```
+
+### Gözlemler ve kuşkular — masaüstü kısayolu (numaralandırma sürüyor)
+
+18. **Görev çubuğu simgesi:** kısayol Windows Terminal'i (wt.exe) açtığı için görev çubuğunda Windows Terminal'in kendi simgesi görünür; kısayolun simgesi (imageres.dll,76) yalnız masaüstünde görünür. Pencere başlığı "Canlı Çeviri" olduğu için sekme/pencere adıyla ayırt edilir. Görev çubuğunda kendi simgesi şart olursa ya PowerShell (conhost) yoluna geçilmeli (o zaman kısayol simgesi görev çubuğunda da çıkar ama eski konsol) ya da Faz 3'teki Qt penceresi bunu çözer.
+19. **Kısayoldan açılan pencere normal kapanışta (Ctrl+C) özet satırlarını gösterip hemen kapanır** (Windows Terminal, çıkış kodu 0'da sekmeyi kapatır). Özet `out\oturumlar\` dosyasında kalır. Hata durumunda pencere Enter beklenene kadar açık kalır (testli). Özetin ekranda kalması istenirse normal kapanışta da bekleme eklenebilir; Selim'e sorulmalı (her kapanışta fazladan Enter).
+20. **"Zaten açık" denetimi port düzeyinde:** 8280/8281 başka bir programca tutuluyorsa da "Canlı Çeviri zaten açık" der. Bugün bu portları başka bir şey kullanmıyor; Faz 1 düzeneği 8180/8181 kullanır, çakışmaz.
+21. **Gerçek zincir (wt.exe → pencere) ekranda sınanmadı:** Selim'in oturumu açıkken masaüstüne ikinci bir pencere açmamak için kısayolun çalıştırdığı komut (aynı python, aynı run.py, --pencere) doğrudan koşuldu: "zaten açık" mesajı, çıkış kodu 2, Selim'in iki sunucusu aynı PID'lerle (9556, 27876) çalışmaya devam etti. wt.exe'nin argümanları ve Türkçe başlık diskteki .lnk'ten kod noktası düzeyinde doğrulandı. İlk gerçek açılışı Selim yapacak.
+22. Son bir saatte masaüstünde değişen dosyalar: kısayol ve `EE462_HW2_S.KAYNAR.pdf` — PDF Selim'in kendi dosyası, bu işle ilgisi yok; ona dokunulmadı.
