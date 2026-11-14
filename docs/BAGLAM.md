@@ -20,6 +20,8 @@ Projenin hafızası. Sohbetin ham notları (Selim'in sözleriyle): `~/beyin/200-
 | 14 Kas | İki model (yazıya dökme + çeviri): İngilizce satır da gösterileceği için | Vega |
 | 14 Kas | Python + Qt; pencere ve modeller ayrı süreç | Vega |
 | 14 Kas | Geçmiş diske yazılmaz; test verisi yalnız herkese açık kaynak | Vega |
+| 14 Kas | Modeller Python'a kurulmaz; iki hazır sunucu ayrı süreç: NeMo-Speech.cpp (yazıya dökme) + llama.cpp (çeviri) | Vega (`docs/faz1/KART.md`) |
+| 14 Kas | Yazıya dökme modeli: `nvidia/nemotron-speech-streaming-en-0.6b` (A1). Tam kümede WER 9,23 (560 ms); çok dilli A2'den 3,25 puan iyi [%95: 2,71-3,82]; CPU = GPU. Parça boyu 560 ms geçici (1120 ile ayırt edilemez, gecikmesi düşük); kesinleşmesi Aşama S'de | kart kuralı 2 (`docs/faz1/sonuc-K-K.md`, `sonuc-K-bootstrap.md`) |
 
 ## İlk sürümün sınırı
 İçinde: sistem sesinden İng→Tr, yerel · iki satır · iki düzen · kısayol + simge · oturum geçmişi.

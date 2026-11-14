@@ -55,6 +55,13 @@ class Result:
     detail: str = ""
 
 
+def would_skip(summary_path: Path, params: dict[str, object]) -> bool:
+    """True when the configuration already finished with the same params (it would be skipped)."""
+    if not summary_path.exists():
+        return False
+    return json.loads(summary_path.read_text(encoding="utf-8")).get("params") == params
+
+
 def run_config(stage_dir: Path, key: str, cmd: list[str], summary_path: Path, params: dict[str, object]) -> Result:
     if summary_path.exists():
         s = json.loads(summary_path.read_text(encoding="utf-8"))

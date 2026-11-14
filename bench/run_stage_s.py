@@ -3,7 +3,7 @@
 ASR: only the model(s) left after Stage K: 3 chunk sizes x GPU/CPU x end-of-utterance
 threshold 800 and 400 ms (D6b), 30 utterances per set, real-time feeding; final latency,
 draft latency (D6a), GPU memory delta, peak working set.
-MT time: 100 race rows of <= 25 words (testdata/mt/time100.jsonl), context 1024, greedy.
+MT time: KART v3 D14 set (34 döküm + 33 konuşma + 33 sosyal, testdata/mt/v3/time100.jsonl from line_sets.py), context 1024, greedy.
 End-to-end: the given pairs (D5), context 1024, both thresholds; budget check
 (video <= 3500 MiB, game <= 1500 MiB; within 250 MiB = "sınırda", G3).
 
@@ -59,7 +59,7 @@ def main() -> int:
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--asr-manifest", default="testdata/asr/all_manifest.jsonl")
     ap.add_argument("--mt-models", default="M1q8,M1q4,M2,M3,M4", help="empty string = skip")
-    ap.add_argument("--mt-manifest", default="testdata/mt/time100.jsonl")
+    ap.add_argument("--mt-manifest", default="testdata/mt/v3/time100.jsonl", help="KART v3 D14 set from line_sets.py")
     ap.add_argument("--pairs", default="", help="ASR:CHUNK:DEVICE+MT, comma-separated (empty = skip)")
     ap.add_argument("--e2e-manifest", default="testdata/asr/all_manifest.jsonl")
     ap.add_argument("--e2e-seconds", type=float, default=300.0)

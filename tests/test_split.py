@@ -60,5 +60,5 @@ def test_stage_scripts_default_to_race_sets() -> None:
     k = (ROOT / "bench" / "run_stage_k.py").read_text(encoding="utf-8")
     s = (ROOT / "bench" / "run_stage_s.py").read_text(encoding="utf-8")
     assert 'default="testdata/mt/race900.jsonl"' in k
-    assert 'default="testdata/mt/time100.jsonl"' in s
+    assert 'default="testdata/mt/v3/time100.jsonl"' in s
     assert "tune60" not in s

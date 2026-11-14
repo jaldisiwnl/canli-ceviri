@@ -34,6 +34,7 @@ from pathlib import Path
 from common import LLAMA_SERVER, MODELS, OUT, ROOT, read_jsonl, utf8_stdout, write_jsonl, write_text
 from metrics import chrf_pp, chrf_signature
 from prompts import messages_for, render, template_for
+from sentsplit import SPLITTER_NAME, split_sentences
 from servers import MemSampler, Server, gpu_baseline_mib, post_json
 
 PORT = 8181
@@ -104,17 +105,23 @@ class LlamaTranslator:
 class NllbTranslator:
     """M4 via CTranslate2, CPU only (KART v2 D1: the PyPI wheel is a CUDA build; device="cpu" is forced)."""
 
-    def __init__(self, model_dir: Path) -> None:
+    def __init__(self, model_dir: Path, split: bool = True) -> None:
         import ctranslate2  # noqa: PLC0415
         import sentencepiece  # noqa: PLC0415
 
         self.tr = ctranslate2.Translator(str(model_dir), device="cpu", compute_type="int8")
         self.sp = sentencepiece.SentencePieceProcessor(model_file=str(model_dir / "sentencepiece.bpe.model"))
+        self.split = split  # KART v3 D11: NLLB is sentence-level; translate sentence by sentence, join with a space
 
     def translate(self, src: str) -> tuple[str, dict[str, object]]:
-        source = ["eng_Latn"] + self.sp.encode(src, out_type=str) + ["</s>"]
-        res = self.tr.translate_batch([source], target_prefix=[["tur_Latn"]], beam_size=1, max_decoding_length=N_PREDICT)
-        return self.sp.decode(res[0].hypotheses[0][1:]).strip(), {}
+        parts = split_sentences(src) if self.split else [src]
+        if not parts:
+            return "", {"sentences": 0}
+        batch = [["eng_Latn"] + self.sp.encode(p, out_type=str) + ["</s>"] for p in parts]
+        res = self.tr.translate_batch(batch, target_prefix=[["tur_Latn"]] * len(batch), beam_size=1,
+                                      max_decoding_length=N_PREDICT)
+        out = " ".join(self.sp.decode(r.hypotheses[0][1:]).strip() for r in res)
+        return out.strip(), {"sentences": len(parts)}
 
 
 def main() -> int:
@@ -128,15 +135,17 @@ def main() -> int:
     ap.add_argument("--show-prompt", action="store_true")
     ap.add_argument("--ctx", type=int, default=CTX, help="llama-server context (KART v2 D3: 4096 quality, 1024 time)")
     ap.add_argument("--m3-format", default="selected", help="M3 only: readme | tokcfg | jinja | selected")
-    ap.add_argument("--tuning", action="store_true", help="allow the tuning slice (M3 format choice only)")
+    ap.add_argument("--tuning", action="store_true", help="allow the tuning slice (M3 format choice / M4 split check)")
+    ap.add_argument("--m4-nosplit", action="store_true", help="M4 only: translate the whole segment at once (D11 comparison)")
     ap.add_argument("--name", default="", help="output sub-folder name (default: model)")
     args = ap.parse_args()
 
     manifest_posix = Path(args.manifest).as_posix()
     if manifest_posix == TUNE_MANIFEST and not args.tuning:
         raise SystemExit("the tuning slice is not scored for any model (KART v2 D2); use --tuning (M3 only)")
-    if args.tuning and (args.model != "M3" or manifest_posix != TUNE_MANIFEST):
-        raise SystemExit("--tuning is only for M3 on the tuning slice (KART v2 D2)")
+    if args.tuning and (args.model not in ("M3", "M4") or manifest_posix != TUNE_MANIFEST):
+        # M3: prompt format choice (D2); M4: split vs no-split comparison (v3 D11) - never a race score
+        raise SystemExit("--tuning is only for M3 (D2) / M4 (D11) on the tuning slice")
 
     rows = read_jsonl(ROOT / args.manifest)
     name = args.name or (args.model + ("-cpu" if args.cpu else ""))
@@ -158,7 +167,8 @@ def main() -> int:
     if args.model == "M4":
         sampler = MemSampler([os.getpid()], baseline)  # M4 runs in this process
         sampler.start()
-        translator: LlamaTranslator | NllbTranslator = NllbTranslator(model_path)
+        translator: LlamaTranslator | NllbTranslator = NllbTranslator(model_path, split=not args.m4_nosplit)
+        summary["m4_splitter"] = "yok (bölmesiz)" if args.m4_nosplit else SPLITTER_NAME
     else:
         cmd = [str(LLAMA_SERVER), "-m", str(model_path), "--host", "127.0.0.1", "--port", str(PORT),
                "-ngl", "0" if args.cpu else "99", "-c", str(args.ctx), "-np", "1", "--no-webui"]

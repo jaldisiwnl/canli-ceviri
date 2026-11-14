@@ -23,11 +23,14 @@ import sys
 import time
 
 from common import OUT, ROOT, ensure_all_manifest, utf8_stdout, write_text
-from stage_common import Result, run_config
+from prompts import selected_m3_format
+from sentsplit import SPLITTER_NAME
+from stage_common import Result, run_config, would_skip
 
-ASR_CONFIGS: list[tuple[str, str, int]] = (
-    [("A0", "gpu", 0)] + [(m, "gpu", c) for m in ("A1", "A2") for c in (160, 560, 1120)]
-    + [("A1", "cpu", 560), ("A1", "cpu", 1120)])
+ASR_CONFIGS: list[tuple[str, str, int, int]] = (  # (model, device, chunk ms, end-of-utterance ms)
+    [("A0", "gpu", 0, 800)] + [(m, "gpu", c, 800) for m in ("A1", "A2") for c in (160, 560, 1120)]
+    + [("A1", "cpu", 560, 800), ("A1", "cpu", 1120, 800)]
+    + [("A1", "gpu", 560, 400), ("A2", "gpu", 560, 400)])  # KART v3 D15: accuracy cost of the 400 ms threshold
 MT_MODELS = ["M1q8", "M1q4", "M2", "M3", "M4"]
 PUBLISHED_AMI = {("A0", 0): 11.39, ("A1", 1120): 11.73}  # model cards (ARASTIRMA-adaylar.md section 1)
 TOLERANCE = 2.0  # KART: +-2 points vs published
@@ -35,9 +38,9 @@ DET_ASR = ("A1", "gpu", 160)
 DET_MT = "M1q4"
 
 
-def asr_cmd(model: str, dev: str, chunk: int, manifest: str, tag: str, name: str) -> list[str]:
+def asr_cmd(model: str, dev: str, chunk: int, manifest: str, tag: str, name: str, eou: int = 800) -> list[str]:
     cmd = [str(ROOT / "bench" / "asr_bench.py"), "--model", model, "--device", dev, "--manifest", manifest,
-           "--latency-n", "0", "--tag", tag, "--name", name, "--eou-ms", "800"]
+           "--latency-n", "0", "--tag", tag, "--name", name, "--eou-ms", str(eou)]
     return cmd + (["--chunk-ms", str(chunk)] if chunk else [])
 
 
@@ -53,6 +56,7 @@ def main() -> int:
     ap.add_argument("--asr-manifest", default="testdata/asr/all_manifest.jsonl")
     ap.add_argument("--mt-manifest", default="testdata/mt/race900.jsonl")
     ap.add_argument("--only", choices=["asr", "mt", "all"], default="all")
+    ap.add_argument("--dry-run", action="store_true", help="only print which configurations would run / be skipped")
     args = ap.parse_args()
     if args.mt_manifest.replace("\\", "/") == "testdata/mt/tune60.jsonl":
         raise SystemExit("the tuning slice never enters a race score (KART v2 D2)")
@@ -62,18 +66,29 @@ def main() -> int:
     t0 = time.perf_counter()
     asr_res: dict[str, Result] = {}
     mt_res: dict[str, Result] = {}
+    plan: list[tuple[str, list[str], object, dict[str, object]]] = []
     if args.only in ("asr", "all"):
-        for model, dev, chunk in ASR_CONFIGS:
-            name = f"{model}-{dev}-{chunk}ms-eou800" if chunk else f"{model}-{dev}-offline"
-            params = {"kind": "asr-wer", "model": model, "device": dev, "chunk_ms": chunk, "eou_ms": 800,
-                      "manifest": args.asr_manifest}
-            asr_res[name] = run_config(stage_dir, f"asr/{name}", asr_cmd(model, dev, chunk, args.asr_manifest, tag + "/asr", name),
-                                       stage_dir / "asr" / name / "summary.json", params)
+        for model, dev, chunk, eou in ASR_CONFIGS:
+            name = f"{model}-{dev}-{chunk}ms-eou{eou}" if chunk else f"{model}-{dev}-offline"
+            params: dict[str, object] = {"kind": "asr-wer", "model": model, "device": dev, "chunk_ms": chunk,
+                                         "eou_ms": eou, "manifest": args.asr_manifest}
+            plan.append((f"asr/{name}", asr_cmd(model, dev, chunk, args.asr_manifest, tag + "/asr", name, eou),
+                         stage_dir / "asr" / name / "summary.json", params))
     if args.only in ("mt", "all"):
         for m in MT_MODELS:
             params = {"kind": "mt-chrf", "model": m, "ctx": 4096, "manifest": args.mt_manifest}
-            mt_res[m] = run_config(stage_dir, f"mt/{m}", mt_cmd(m, args.mt_manifest, tag + "/mt", m),
-                                   stage_dir / "mt" / m / "summary.json", params)
+            if m == "M4":
+                params["m4_split"] = SPLITTER_NAME  # KART v3 D11; older unsplit M4 results are re-run
+            if m == "M3":
+                params["m3_format"] = selected_m3_format()
+            plan.append((f"mt/{m}", mt_cmd(m, args.mt_manifest, tag + "/mt", m), stage_dir / "mt" / m / "summary.json", params))
+    if args.dry_run:
+        for key, _, summ, params in plan:
+            print(f"{key}: {'atlanır (bitti)' if would_skip(summ, params) else 'KOŞAR'}")  # type: ignore[arg-type]
+        return 0
+    for key, cmd, summ, params in plan:
+        res = run_config(stage_dir, key, cmd, summ, params)  # type: ignore[arg-type]
+        (asr_res if key.startswith("asr/") else mt_res)[key.split("/", 1)[1]] = res
     # determinism (small samples, two runs each)
     det_lines: list[str] = []
     if args.only in ("asr", "all"):
@@ -107,7 +122,7 @@ def compare(a: object, b: object) -> str:
 def write_report(args: argparse.Namespace, asr: dict[str, Result], mt: dict[str, Result], det: list[str], secs: float) -> None:
     md = [f"# Sonuç — Aşama K (kalite), {args.tag}", "", "`bench/run_stage_k.py` yazar; elle düzenlenmez.", "",
           f"- yazıya dökme kümesi: `{args.asr_manifest}`; çeviri kümesi: `{args.mt_manifest}` (ayar dilimi dışında)",
-          "- çözme: açgözlü (bütün çeviri modelleri); çeviri bağlamı 4096; cümle sonu eşiği 800 ms",
+          "- çözme: açgözlü (bütün çeviri modelleri); çeviri bağlamı 4096; cümle sonu eşiği adında (eou800 / eou400, D15)",
           f"- bu çağrının süresi: {secs:.0f} sn (atlanan yapılandırmalar dahil)", ""]
     if asr:
         md += ["## Yazıya dökme WER", "", "| yapılandırma | durum | AMI | GigaSpeech | ortalama | yayımlanmış AMI | ±2 içinde |",
@@ -132,19 +147,26 @@ def write_report(args: argparse.Namespace, asr: dict[str, Result], mt: dict[str,
             seq = [wers.get(f"{m}-gpu-{c}ms-eou800") for c in (160, 560, 1120)]
             if all(v is not None for v in seq):
                 ok = seq[0] >= seq[1] >= seq[2]  # type: ignore[operator]
-                md.append(f"- {m} GPU: {seq} → {'beklenen sırada' if ok else 'SIRA TERS: ölçüm şüpheli (KART)'}")
+                md.append(f"- {m} GPU: {seq} → {'beklenen sırada' if ok else 'SIRA TERS: farkın gürültüden büyük olup olmadığı için bkz. sonuc-K-bootstrap.md (D16)'}")
+        for m in ("A1", "A2"):
+            a, b = wers.get(f"{m}-gpu-560ms-eou800"), wers.get(f"{m}-gpu-560ms-eou400")
+            if a is not None and b is not None:
+                md.append(f"- D15 eşik bedeli, {m} GPU 560 ms: 800 ms {a:.3f} → 400 ms {b:.3f} (fark {b - a:+.3f} puan)")
         md.append("")
     if mt:
-        md += ["## Çeviri chrF++", "", "| model | durum | chrF++ | alan bazında | bağlam | M3 biçimi | cihaz | boş çıktı |",
-               "|---|---|---|---|---|---|---|---|"]
+        md += ["## Çeviri chrF++", "", "| model | durum | chrF++ | alan bazında | bağlam | M3 biçimi | M4 bölücü | cihaz | boş çıktı |",
+               "|---|---|---|---|---|---|---|---|---|"]
         for m, r in mt.items():
             s = r.summary or {}
             md.append(f"| {m} | {r.status} | {s.get('chrf_pp', '-')} | {json.dumps(s.get('chrf_pp_by_domain'), ensure_ascii=False)} | "
-                      f"{s.get('ctx') or '-'} | {s.get('m3_format') or '-'} | {s.get('device', '-')} | {s.get('empty_outputs', '-')} |")
+                      f"{s.get('ctx') or '-'} | {s.get('m3_format') or '-'} | {s.get('m4_splitter') or '-'} | "
+                      f"{s.get('device', '-')} | {s.get('empty_outputs', '-')} |")
         md.append("")
     if det:
         md += ["## Belirlenimcilik", ""] + [f"- {x}" for x in det]
-    write_text(ROOT / "docs" / "faz1" / f"sonuc-K-{args.tag}.md", "\n".join(md) + "\n")
+    # --only asr / --only mt write their own file so one part never overwrites the other's table
+    suffix = "" if args.only == "all" else f"-{args.only}"
+    write_text(ROOT / "docs" / "faz1" / f"sonuc-K-{args.tag}{suffix}.md", "\n".join(md) + "\n")
     print("\n".join(md))
 
 

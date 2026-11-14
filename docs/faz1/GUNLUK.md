@@ -1927,3 +1927,194 @@ Sıra sınaması (D7, beklenen: WER 160 ≥ 560 ≥ 1120 ms):
 
 - C:\Users\Selim\Desktop\canli-ceviri\out\stageK\K\asr\det-A1-gpu-160ms-a vs C:\Users\Selim\Desktop\canli-ceviri\out\stageK\K\asr\det-A1-gpu-160ms-b: hypothesis lines differing: 0 of 28 | DETERMINISTIC
 ```
+
+### 2026-11-14 13:18:46 +0300 - not
+
+GOREV 3 basladi: KART surum 3 (D11-D15) + D16. Baslangic: bos RAM 1,46 GB, disk 12,19 GB (sysstat, runlog disi). Arka plan kabugu kullanilmayacak.
+
+### 2026-11-14 13:18:46 +0300 - D16: bootstrap alet sinamasi (pytest)
+
+- komut: `.\.venv\Scripts\python.exe -m pytest tests/test_bootstrap.py -v -p no:cacheprovider`
+- cikis kodu: 0 - sure: 3.1 sn - tam cikti: `out/logs/20261114-131849-D16-bootstrap-alet-sinamasi-pytest.txt`
+- cikti (son 8 satir, 3 satir atlandi):
+```
+plugins: anyio-4.16.0
+collecting ... collected 3 items
+
+tests/test_bootstrap.py::test_identical_run_gives_zero_and_zero_interval PASSED [ 33%]
+tests/test_bootstrap.py::test_damaged_copy_is_detected_with_correct_sign PASSED [ 66%]
+tests/test_bootstrap.py::test_unpaired_runs_are_refused PASSED           [100%]
+
+============================== 3 passed in 2.36s ==============================
+```
+
+### 2026-11-14 13:18:49 +0300 - D16: esli bootstrap (10000 yeniden ornekleme)
+
+- komut: `.\.venv\Scripts\python.exe bench/bootstrap.py`
+- cikis kodu: 0 - sure: 2.3 sn - tam cikti: `out/logs/20261114-131851-D16-esli-bootstrap-10000-yeniden-ornekleme.txt`
+- cikti (son 20 satir):
+```
+# Sonuç — Aşama K yazıya dökme, eşli bootstrap (KART D16)
+
+`bench/bootstrap.py` yazar; elle düzenlenmez.
+
+- girdi: `out/stageK/K/asr/*/hyps.jsonl`; yeniden örnekleme: 10000, tohum 20261114, küme içinde eşli (aynı cümleler)
+- fark = WER(sol) − WER(sağ), puan; negatif = sol daha az hata; aralık %95 yüzdelik
+
+| karşılaştırma | kapsam | WER sol | WER sağ | fark | %95 aralık | hüküm |
+|---|---|---|---|---|---|---|
+| A1 560 ms − A1 1120 ms | ami | 10.28 | 10.41 | -0.135 | [-0.644, +0.374] | ayırt edilemez |
+| A1 560 ms − A1 1120 ms | gigaspeech | 8.19 | 8.42 | -0.225 | [-0.565, +0.093] | ayırt edilemez |
+| A1 560 ms − A1 1120 ms | ortalama (iki küme) | 9.23 | 9.41 | -0.180 | [-0.488, +0.122] | ayırt edilemez |
+| A1 560 ms − A2 560 ms | ami | 10.28 | 14.90 | -4.623 | [-5.623, -3.697] | A1 560 ms daha iyi |
+| A1 560 ms − A2 560 ms | gigaspeech | 8.19 | 10.07 | -1.880 | [-2.448, -1.327] | A1 560 ms daha iyi |
+| A1 560 ms − A2 560 ms | ortalama (iki küme) | 9.23 | 12.49 | -3.251 | [-3.819, -2.709] | A1 560 ms daha iyi |
+| A1 560 ms − A0 (akışsız) | ami | 10.28 | 10.68 | -0.405 | [-1.525, +0.659] | ayırt edilemez |
+| A1 560 ms − A0 (akışsız) | gigaspeech | 8.19 | 8.27 | -0.079 | [-0.656, +0.461] | ayırt edilemez |
+| A1 560 ms − A0 (akışsız) | ortalama (iki küme) | 9.23 | 9.48 | -0.242 | [-0.879, +0.356] | ayırt edilemez |
+
+Not: hata toplamları cümle bazında yeniden hesaplandı ve `summary.json`'daki küme toplamlarıyla birebir eşleşti (eşleşmeseydi betik dururdu).
+```
+
+### 2026-11-14 13:19:06 +0300 - D16: esli bootstrap, hukum satiri eklendi (yeniden kosu, ayni tohum)
+
+- komut: `.\.venv\Scripts\python.exe bench/bootstrap.py`
+- cikis kodu: 0 - sure: 2.8 sn - tam cikti: `out/logs/20261114-131908-D16-esli-bootstrap-hukum-satiri-eklendi-yeniden-ko.txt`
+- cikti (son 6 satir, 16 satir atlandi):
+```
+| A1 560 ms − A0 (akışsız) | gigaspeech | 8.19 | 8.27 | -0.079 | [-0.656, +0.461] | ayırt edilemez |
+| A1 560 ms − A0 (akışsız) | ortalama (iki küme) | 9.23 | 9.48 | -0.242 | [-0.879, +0.356] | ayırt edilemez |
+
+**D16 sıra sınaması (A1, 560 − 1120 ms, iki küme ortalaması): kararsız (560 ve 1120 ms bu veriyle ayırt edilemez; alet şüphesi kalkar).**
+
+Not: hata toplamları cümle bazında yeniden hesaplandı ve `summary.json`'daki küme toplamlarıyla birebir eşleşti (eşleşmeseydi betik dururdu).
+```
+
+### 2026-11-14 13:21:22 +0300 - D15 kaniti: Asama K kuru kosu (out/stageK/K) - hangi yapilandirmalar kosar / atlanir
+
+- komut: `.\.venv\Scripts\python.exe bench/run_stage_k.py --tag K --dry-run`
+- cikis kodu: 0 - sure: 0.4 sn - tam cikti: `out/logs/20261114-132122-D15-kaniti-Asama-K-kuru-kosu-out-stageK-K-hangi-ya.txt`
+- cikti (son 16 satir):
+```
+asr/A0-gpu-offline: atlanır (bitti)
+asr/A1-gpu-160ms-eou800: atlanır (bitti)
+asr/A1-gpu-560ms-eou800: atlanır (bitti)
+asr/A1-gpu-1120ms-eou800: atlanır (bitti)
+asr/A2-gpu-160ms-eou800: atlanır (bitti)
+asr/A2-gpu-560ms-eou800: atlanır (bitti)
+asr/A2-gpu-1120ms-eou800: atlanır (bitti)
+asr/A1-cpu-560ms-eou800: atlanır (bitti)
+asr/A1-cpu-1120ms-eou800: atlanır (bitti)
+asr/A1-gpu-560ms-eou400: KOŞAR
+asr/A2-gpu-560ms-eou400: KOŞAR
+mt/M1q8: KOŞAR
+mt/M1q4: KOŞAR
+mt/M2: KOŞAR
+mt/M3: KOŞAR
+mt/M4: KOŞAR
+```
+
+### 2026-11-14 13:24:17 +0300 - Model gerektiren adimlardan once bos RAM olcumu (sinir 2 GB)
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py --procs`
+- cikis kodu: 0 - sure: 0.2 sn - tam cikti: `out/logs/20261114-132417-Model-gerektiren-adimlardan-once-bos-RAM-olcumu-si.txt`
+- cikti (son 4 satir):
+```
+disk_free_gb=12.20
+ram_free_gb=1.46 ram_total_gb=16.98
+gpu_used_mib=3054
+server_procs=0 
+```
+
+### 2026-11-14 13:24:56 +0300 - D12/D14: satir kumeleri, kucuk ornek (Ksmall dokumu, 3+3+3 / 3+3+3; model gerekmez)
+
+- komut: `.\.venv\Scripts\python.exe bench/line_sets.py --asr-hyps out/stageK/Ksmall/asr/A1-gpu-560ms-eou800/hyps.jsonl --out out/v3small --blind-counts 3,3,3 --time-counts 3,3,3`
+- cikis kodu: 0 - sure: 0.1 sn - tam cikti: `out/logs/20261114-132457-D12-D14-satir-kumeleri-kucuk-ornek-Ksmall-dokumu-3.txt`
+- cikti (son 2 satir):
+```
+pools: {'döküm': 10, 'konuşma': 465, 'sosyal': 387}
+blind30: 9 lines; time100: 9 lines -> C:\Users\Selim\Desktop\canli-ceviri\out\v3small
+```
+
+### 2026-11-14 13:25:09 +0300 - D11-D14 testleri (bolucu, M4 bolme, satir kumeleri, D13 birlestirme, kor kume yapisi)
+
+- komut: `.\.venv\Scripts\python.exe -m pytest tests/test_sentsplit.py tests/test_m4_split.py tests/test_line_sets.py tests/test_blind.py -q -p no:cacheprovider`
+- cikis kodu: 0 - sure: 1.0 sn - tam cikti: `out/logs/20261114-132510-D11-D14-testleri-bolucu-M4-bolme-satir-kumeleri-D1.txt`
+- cikti (son 2 satir):
+```
+...............................s.                                        [100%]
+32 passed, 1 skipped in 0.43s
+```
+
+### 2026-11-14 13:25:10 +0300 - D12/D14 havuz buyuklukleri, tam Asama K dokumu (A1 560 ms), yalniz sayim
+
+- komut: `.\.venv\Scripts\python.exe -c import sys;sys.path.insert(0,'bench');from line_sets import pools;from common import ROOT;p=pools(ROOT/'out/stageK/K/asr/A1-gpu-560ms-eou800/hyps.jsonl');print({k:len(v) for k,v in p.items()})`
+- cikis kodu: 0 - sure: 0.1 sn - tam cikti: `out/logs/20261114-132510-D12-D14-havuz-buyuklukleri-tam-Asama-K-dokumu-A1-5.txt`
+- cikti (son 1 satir):
+```
+{'döküm': 284, 'konuşma': 465, 'sosyal': 387}
+```
+
+### 2026-11-14 13:25:10 +0300 - Bos RAM (tekrar)
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py`
+- cikis kodu: 0 - sure: 0.3 sn - tam cikti: `out/logs/20261114-132510-Bos-RAM-tekrar.txt`
+- cikti (son 3 satir):
+```
+disk_free_gb=12.20
+ram_free_gb=1.44 ram_total_gb=16.98
+gpu_used_mib=3022
+```
+
+### 2026-11-14 13:25:48 +0300 - Son: pytest tum testler
+
+- komut: `.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider`
+- cikis kodu: 0 - sure: 8.6 sn - tam cikti: `out/logs/20261114-132556-Son-pytest-tum-testler.txt`
+- cikti (son 2 satir):
+```
+.s......................................................                 [100%]
+55 passed, 1 skipped in 8.05s
+```
+
+### 2026-11-14 13:25:57 +0300 - Son: kural taramasi (Any / TODO), bos olmali
+
+- komut: `grep -rnE \bAny\b|TODO bench tests --include=*.py`
+- cikis kodu: 1 - sure: 0.0 sn - tam cikti: `out/logs/20261114-132557-Son-kural-taramasi-Any-TODO-bos-olmali.txt`
+
+### 2026-11-14 13:25:57 +0300 - Son: model adimlari icin bos RAM ve temizlik durumu
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py --procs`
+- cikis kodu: 0 - sure: 0.2 sn - tam cikti: `out/logs/20261114-132557-Son-model-adimlari-icin-bos-RAM-ve-temizlik-durumu.txt`
+- cikti (son 4 satir):
+```
+disk_free_gb=12.19
+ram_free_gb=1.40 ram_total_gb=16.98
+gpu_used_mib=3049
+server_procs=0 
+```
+
+### Gözlemler ve kuşkular — görev 3 (KART sürüm 3 + D16), numaralandırma sürüyor
+
+36. **D16 hükmü: A1 560 ile 1120 ms ayırt edilemez** (`sonuc-K-bootstrap.md`; 10 000 eşli yeniden örnekleme): iki küme ortalamasında fark −0,180, %95 aralık [−0,488; +0,122]; AMI ve GigaSpeech ayrı ayrı da 0'ı içeriyor. Sıra sınaması "kararsız"; D16 gereği araştırma yapılmadı. Aletin alet sınaması (kendisiyle → 0 ve [0,0]; her 10 cümlede bir kelimesi silinmiş kopya → aralık 0'ın tamamen bir yanında, işaret doğru) test olarak geçiyor.
+37. **Seçim kuralı 2 ile örtüşme:** A1 560 − A2 560 = −3,25 [−3,82; −2,71] → A1 açıkça iyi, kural ve bootstrap aynı şeyi söylüyor. A1 560 − 1120 = −0,18: kural 2'nin "< 0,5 puan → gecikmesi düşük olan" dalına düşüyor; bootstrap da ayırt edilemez diyor, yani ikisi örtüşüyor ve seçim gecikmeye kalıyor (560 ms). **Ama kural 2'nin 0,5 eşiği bu verinin gürültüsüyle aynı büyüklükte:** aralığın yarı genişliği ~0,3 puan (iki küme), AMI tek başına ~0,5. Yani 0,5'ten büyük ama aralığı 0'ı içeren bir fark kural 2'ye göre "kazanan" ilan edilir, bootstrap'e göre edilmez. A1 560 − A0 = −0,24 [−0,88; +0,36]: akışlı model akışsız tavanla ayırt edilemiyor (A0 aday değil, tavan; bu iyi haber, ama A0'ın "tavan" olması beklentisi de bu veriyle sınanamıyor).
+38. **Bootstrap küme içinde eşli ve tabakalı;** "birlikte" kapsamı iki kümenin WER ortalamasıdır (seçim kuralının kullandığı sayı). Havuzlanmış (13 482 kelime) WER ile sonuç çok az değişir ama aynı değildir; KART D16 hangisini kastettiğini söylemiyor.
+39. **M4 ve küçük örnek kanıtları KOŞULAMADI: bellek.** Görev boyunca boş RAM 1,40-1,46 GB ölçüldü (sınır 2 GB; GUNLUK "Model gerektiren adımlardan önce boş RAM ölçümü", "Boş RAM (tekrar)", "Son: model adımları için boş RAM"). Koşulamayanlar: D11'in ayar dilimi bölmeli/bölmesiz chrF++ karşılaştırması, Aşama K çeviri kısmının 20 satırlık küçük örneği (beş model), D12 kör kümesinin model çevirili küçük örneği ve pencere denemesi. Kod, testler (sahte model ile M4 bölme testi dahil) ve komutlar hazır; KOSU.md "B" bölümünde birebir.
+40. **D11 bölücüsü kendi yazdığım kural tabanlı bir bölücü** (regex + kısaltma listesi), dil modeli değil. Kenar durumları test edildi ve 960 WMT kaynağının hepsinde kayıpsız; ama sosyal medya yazımında (küçük harfle başlayan cümle, emoji, noktasız satır) bölmeyebilir — bilinçli olarak tutucu: şüphede bölmez. M4'e verilen girdi bölücü yüzünden hâlâ uzun kalabilir.
+41. **D12 havuzları (tam Aşama K dökümü, A1 560 ms):** döküm 284, konuşma cümlesi 465, sosyal kısa satır 387 — üçü de 10 ve 34/33'ten çok büyük. Döküm satırlarına da ≤ 25 kelime süzgeci uyguladım (D9'da yoktu, D12 açıkça istemiyor; kör testte satırların karşılaştırılabilir uzunlukta olması için). Konuşma cümleleri yarış kümesindeki paragraflardan geliyor; bu paragraflar Aşama K chrF++'ında da var, yani kör test ile otomatik puan aynı kaynak metni paylaşıyor (aynı çeviri değil: kör test cümleyi tek başına çevirtiyor).
+42. **D14 süre kümesi seçilen yazıya dökme modeline bağlı** (döküm satırları onun çıktısı ve kör kümeyle kesişmemeli). Dosyayı (`testdata/mt/v3/`) üretmedim, çünkü üretmek kör kümenin satırlarını da üretmek demek; KOSU A3'ün ilk komutu ikisini birlikte yazıyor. Aşama S bu dosya olmadan çalışmaz (bilerek).
+43. **`--tuning` artık M4 için de açık** (D11 karşılaştırması ayar diliminde istendiği için). D2 "ayar diliminde başka hiçbir ayar yapılmaz" diyor; bölücü ayar dilimine bakılarak seçilmedi ya da değiştirilmedi, yalnız etkisi gösteriliyor. Yine de D2'nin lafzıyla gerilim var; ana oturum onaylamalı.
+44. **D13 birleştirmede gösterilen yazım**: "ilk sıradaki yazım" karıştırılmış aday sırasında ilk gelenin yazımıdır (tohumlu). Bu, birleşen gruptaki adaylardan birinin yazımını rastgele seçmek demek; sondaki nokta görünüp görünmemesi sorudan soruya değişir — Selim'in yargısını etkilememeli ama bilinsin.
+45. **`sonuc-K-<tag>.md` artık `--only` ile ayrı dosyaya yazılıyor** (`-asr`, `-mt`): önceki sürümde `--only mt` koşusu yazıya dökme tablosunu silip yerine yalnız çeviri tablosunu yazardı. Mevcut `sonuc-K-K.md` korunuyor.
+46. **v2 küçük kör kümesi `out/blind-v2-Ksmall`'a taşındı**: eski (birebir aynılık) kuralla üretildiği için D13 testine takılırdı; v3 kör kümesi henüz yok, bu yüzden pytest'te "gerçek küme" testi 1 kez atlanıyor (55 geçti, 1 atlandı). Yapay kümeyle aynı denetimler her koşuda yapılıyor.
+
+### 2026-11-14 13:26:41 +0300 - Gorev 3 son durum (temizlik)
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py --procs`
+- cikis kodu: 0 - sure: 0.2 sn - tam cikti: `out/logs/20261114-132641-Gorev-3-son-durum-temizlik.txt`
+- cikti (son 4 satir):
+```
+disk_free_gb=12.19
+ram_free_gb=1.54 ram_total_gb=16.98
+gpu_used_mib=3038
+server_procs=0 
+```
