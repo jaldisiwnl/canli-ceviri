@@ -192,5 +192,17 @@ Aletin doğruluğuna bağımsız kanıtlar (sıra sınamasından ayrı): yayıml
 A1 1120 ms 10,41 / 11,73), belirlenimcilik 0/28 fark, CPU ve GPU aynı ayarda 0,01 puan içinde, A2'de sıra beklendiği gibi.
 Aynı bootstrap A1 ile A2 farkına ve A1 560 ms ile A0 farkına da uygulanır (seçim kuralı 2'nin dayanağı).
 
+**D17 (14.11.2026 19:55) — Aşama S'nin tam koşusu yapılmıyor; Faz 1 burada kapanıyor (Selim'in kararı).**
+Selim, 19:54: "bu kadar kasmaya gerek var mı kral? her şey iyi görünüyor yapıştırıp geçelim işte."
+Yapılmayan: parça 8-9'un tam koşusu (3 parça boyu × GPU/CPU × iki eşik × 3 tekrar; uçtan uca çiftler; 5-8 saat tahmin).
+Karar için eldeki dayanak: modeller seçildi ve onaylandı (kalite ölçümü tam kümede, kör değerlendirme 30/30);
+süre ve bellek için yalnız küçük örnek var (`sonuc-S-Ssmall.md`, 2 tekrar, ~60 sn ses): A1 560 ms GPU + M1q4 uçtan uca
+ortanca 0,79 sn (eşik 800 ms) / 0,34 sn (400 ms), ekran kartı farkı 2472-2912 MiB (video bütçesi 3500 içinde).
+Bunlar "küçük örnek" etiketiyle kalır; kesin sayı sayılmaz.
+Açık kalanlar Faz 2'ye taşındı ve orada gerçek kullanımda ölçülecek: gecikme hedefinin doğrulanması (uygulama kendi
+gecikmesini kaydeder), parça boyu (560 ms ile başlanır), nicemleme (Q8_0 ile başlanır, Q4_K_M seçenek), cümle sonu eşiği
+(800 / 400 ms), oyun modu bütçesi. Vega'nın notu: sessiz makinede ölçülmüş sayı yokluğu bilinen bir boşluktur; canlı
+hattaki ölçüm gerçek koşulu temsil ettiği için bu boşluğu büyük ölçüde kapatır.
+
 Not (değişiklik değil): M3 için jinja biçimi kuralla seçildi (ayar diliminde 48,18; readme 46,83). 1,35 puanlık fark
 60 satırda gürültü olabilir; seçim kuralı "en yüksek" olduğu için sonuç geçerlidir, raporda bu çekinceyle yazılır.
