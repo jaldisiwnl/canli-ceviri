@@ -23,6 +23,9 @@ Projenin hafızası. Sohbetin ham notları (Selim'in sözleriyle): `~/beyin/200-
 | 14 Kas | Modeller Python'a kurulmaz; iki hazır sunucu ayrı süreç: NeMo-Speech.cpp (yazıya dökme) + llama.cpp (çeviri) | Vega (`docs/faz1/KART.md`) |
 | 14 Kas | Yazıya dökme modeli: `nvidia/nemotron-speech-streaming-en-0.6b` (A1). Tam kümede WER 9,23 (560 ms); çok dilli A2'den 3,25 puan iyi [%95: 2,71-3,82]; CPU = GPU. Parça boyu 560 ms geçici (1120 ile ayırt edilemez, gecikmesi düşük); kesinleşmesi Aşama S'de | kart kuralı 2 (`docs/faz1/sonuc-K-K.md`, `sonuc-K-bootstrap.md`) |
 
+| 14 Kas | Çeviri modeli: `tencent/Hy-MT2-1.8B` (M1). Selim'in kör değerlendirmesinde 30 soruda 14 "en iyi", 0 "kabul edilemez" (M2 8/1 · M3 6/3 · M4 3/1); chrF++ 50,89 (Q8_0) / 51,13 (Q4_K_M), adayların en yükseği. Nicemleme (Q8_0 mı Q4_K_M mi) Aşama S'den sonra | Selim onayladı (19:32); kart kuralı 3 (`docs/faz1/sonuc-kor-K.md`, `sonuc-K-K-mt.md`) |
+| 14 Kas | Cümle sonu eşiği açık: 800 ms → 400 ms kesin metni ~0,5 sn erkene alıyor ama WER'i 9,23 → 9,79 yapıyor; Faz 2'de iki ayar gerçek kullanımda denenecek | açık (`docs/faz1/sonuc-K-K-asr.md`) |
+
 ## İlk sürümün sınırı
 İçinde: sistem sesinden İng→Tr, yerel · iki satır · iki düzen · kısayol + simge · oturum geçmişi.
 Dışında (sonraya): ekran yazısı · kelime defteri · Selim'in sesini çevirme · mikrofon / yüz yüze · başka diller.

@@ -3,7 +3,8 @@
 ## Bu proje ne
 Bilgisayardan çıkan İngilizce sesi (video, oyun, Discord, her uygulama) anlık olarak Türkçeye çevirip ekranda şeritte
 gösteren masaüstü uygulaması. Tamamen yerel çalışır. Kullanan: yalnız Selim, bu makinede. "canli-ceviri" geçici addır.
-Durum: Faz 1 (model yarışı) başlamadı; henüz kod yok.
+Durum (14 Kas 2026): Faz 1'de modeller seçildi (yazıya dökme Nemotron İngilizce, çeviri Hy-MT2 1.8B); süre/bellek ölçümü
+(Aşama S) ve Faz 2 (penceresiz canlı hat) sırada. Uygulama kodu henüz yok; `bench/` yalnız ölçüm düzeneği.
 
 ## Yollar
 - Ne istendiği, kararlar, makine sınırları, fazlar: `docs/BAGLAM.md` (işe başlamadan oku)
@@ -13,7 +14,8 @@ Durum: Faz 1 (model yarışı) başlamadı; henüz kod yok.
 ## Stack
 - Python 3.12, proje venv'i `.venv` (uv ile); bütün araçlar venv python'uyla koşar
 - Pencere: Qt (PySide6). Modeller ve ses hattı ayrı süreçte çalışır
-- Modeller Faz 1 yarışıyla seçilir; seçilmeden koda model adı gömülmez
+- Modeller Python'a kurulmaz: `tools/` altındaki iki hazır sunucu ayrı süreç (NeMo-Speech.cpp yazıya dökme, llama.cpp çeviri);
+  model dosyaları `models/`. Seçim ve gerekçe `docs/BAGLAM.md` "Kararlar", ölçümler `docs/faz1/`
 
 ## Komutlar
 ```powershell
