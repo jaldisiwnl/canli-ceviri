@@ -79,3 +79,65 @@ Bellek bütçesi türetimi: ekran kartı 8151 MiB; masaüstünde ölçülen dolu
 
 ## Geri alma
 Her şey proje klasöründe: `tools/`, `models/`, `testdata/`, `.venv/`, `out/` silinir; sisteme kurulum yapılmaz (PATH, kayıt defteri, servis yok).
+
+---
+
+# Sürüm 2 (14.11.2026 10:51) — parça 1-4'ün bulgularına göre değişenler
+
+Sürüm 1'in metni yukarıda aynen durur. Aşağıdakiler yalnız belirtilen maddeleri değiştirir; her birinin nedeni yanında.
+Dayanak: `GUNLUK.md` "Gözlemler ve kuşkular" (madde numaraları parantezde) ve `sonuc-asr-small.md`. Yarış koşuları henüz başlamadı.
+
+**D1 — M4 kabul:** `ctranslate2` 4.9.0 Windows tekerleği kurulur ve yalnız `device="cpu"` ile kullanılır.
+Neden: PyPI'deki tek Windows tekerleği CUDA'lı derleme (G1), ama 62 MB ve cudart/cublas içermiyor; işlemcide kullanınca
+sürüm 1'deki yasağın amacı (Python CUDA yığını ve çakışması olmasın) korunuyor.
+
+**D2 — Ayar dilimi:** WMT24++'ın 960 satırından sabit tohumla 60 satır (alan başına 15) "ayar dilimi" olarak ayrılır ve
+HİÇBİR modelin puanına girmez; yarış kümesi 900 satır olur. M3'ün üç resmî istem biçimi (README · `tokenizer_config.json` ·
+`chat_template.jinja`) yalnız bu dilimde denenir, chrF++'ı en yüksek olan yarışta kullanılır.
+Neden: M3'ün deposunda üç farklı resmî biçim var (G16); biçimi yarış kümesinde seçmek M3'e haksız avantaj verir.
+Ayar diliminde başka hiçbir ayar yapılmaz.
+
+**D3 — Çözme ve bağlam:** bütün çeviri modelleri açgözlü çözmeyle koşar (belirlenimcilik). Hy-MT2'nin kartı örnekleme
+öneriyor (G9); bu sapma raporda yazılır. Kalite geçişinde bağlam 4096 (WMT bölütleri paragraf, G13); süre, bellek ve uçtan
+uca ölçümlerinde bağlam 1024 (altyazı satırı kısa; uygulamadaki gerçekçi ayar). İki ayar da sonuç tablosunda yazılır.
+
+**D4 — İki aşamalı yarış** (sürüm 1'deki "her aday × her parça boyu × GPU/CPU × 3 tekrar" matrisinin yerine).
+Neden: tam matris ~6,9 + ~2,1 saat tahmin edildi; kalite ölçümleri (WER, chrF++) makinenin o anki yükünden etkilenmez,
+süre ve bellek ölçümleri etkilenir. İkisini ayırmak hem süreyi kısaltır hem süre ölçümünü sessiz makineye saklar.
+- **Aşama K (kalite; makine yükünden bağımsız; 1 tekrar + belirlenimcilik sınaması):**
+  yazıya dökme WER tam kümede: A0, A1 × 3 parça boyu, A2 × 3 parça boyu GPU'da; A1 ayrıca CPU'da 560 ve 1120 ms'de
+  (CPU sayısal olarak farklı sonuç veriyor, G18). Çeviri chrF++ 900 satırda: M1q8, M1q4, M2, M3, M4.
+- **Eleme:** seçim kuralı 2 ile yazıya dökme modeli seçilir (ortalama WER; fark < 0,5 puan ise ikisi de kalır).
+- **Aşama S (süre ve bellek; sessiz makine + Selim'e haber; 3 tekrar):** yalnız kalan yazıya dökme modeli(leri):
+  3 parça boyu × GPU/CPU, küme başına 30 cümle. Çeviri süresi: yarış kümesinden ≤ 25 kelimelik 100 satır (tohumlu).
+  Uçtan uca: D5'teki çiftler.
+
+**D5 — Bütçe çifte uygulanır:** M2 ve M3 tek başına 2,8-3,2 GB tutuyor (G22); bunların video modu çifti yazıya dökme
+CPU'dayken ölçülür. Uçtan uca çiftleri: Selim'in seçtiği çeviri modeli + kalan yazıya dökme modeli GPU'da (≤ 3500 MiB ise),
+değilse CPU'da; ayrıca oyun modu adayı (yazıya dökme CPU + en küçük kabul edilir çeviri modeli, ≤ 1500 MiB).
+Bellek ölçümünün gürültü tabanı ~±250 MiB (G3): bütçeye 250 MiB'den yakın çift "sınırda" diye raporlanır, "geçti" diye değil.
+
+**D6 — Gecikmeye iki ek ölçüm:** (a) taslak gecikmesi: cümlenin sesi başladığı an → ilk kısmi metnin geldiği an
+(uygulamada soluk taslak satırı budur); (b) cümle sonu eşiği (varsayılan 800 ms) sonuç tablosuna yazılır ve bir de
+400 ms ile ölçülür. Neden: kesin metin gecikmesinin büyük kısmı bu eşik (G7b); eşik bir ayardır, model özelliği değil.
+Uçtan uca ölçümde kesin metin almayan cümle sayısı raporlanır (G19) ve nedenine bakılır.
+
+**D7 — Sıra sınaması tam kümede:** "160 ms'de WER en yüksek" beklentisi yalnız tam kümede değerlendirilir. Küçük örnekteki
+ters sıra (G17) kanıt değildir: 190 kelimede tek kelime 0,5 puan eder.
+
+**D8 — Dayanıklılık:** koşular yapılandırma düzeyinde kaldığı yerden sürer (biten yapılandırma yeniden koşmaz). Her
+yapılandırmadan önce boş RAM ölçülür; 2 GB'ın altındaysa en çok 10 dk beklenir, düzelmezse yapılandırma "bellek yok"
+diye kaydedilip geçilir. Neden: küçük örnek koşusu bellek baskısıyla yarıda kesildi (G20). Başlangıç ön koşulu (≥ 4 GB) durur.
+
+**D9 — Kör değerlendirme (parça 7) tanımı:** 30 soru: 20'si yarış kümesinin konuşma ve sosyal alanlarından ≤ 25 kelimelik
+satırlar (tohumlu), 10'u seçilen yazıya dökme modelinin GigaSpeech çıktısından gerçek satırlar (döküm hatalarıyla; referanssız).
+Adaylar: M1q8, M2, M3, M4 (M1q4 kör teste girmez; M1q8 ile farkı chrF++ ile okunur). Her soruda İngilizce kaynak + adayların
+Türkçeleri; sıra soru başına karıştırılır, etiket gizlidir, birebir aynı çeviriler tek seçenekte birleşir (puan ikisine yazılır).
+Selim her soruda bir "en iyi" seçer ve isterse seçenekleri "kabul edilemez" diye işaretler. Araç tkinter penceresidir;
+etiket eşlemesi ayrı dosyada durur ve pencerede gösterilmez.
+
+**D10 — Normalleştirici notu:** bugünkü leaderboard normalleştiricisi yayımlanmış sayıların hesaplandığı sürümden yeni (G5).
+±2 puan kıyası bu hâliyle yapılır; sapma > 2 ise önce bu fark sınanır.
+
+Değişmeyenler: adaylar (M4 dahil), test kümeleri, seçim kuralı 1-4, bütçe sayıları (3500 / 1500 MiB), gecikme hedefi
+(ortanca ≤ 3 sn, p90 ≤ 5 sn), disk ve ağ sınırları, alet sınamaları.
