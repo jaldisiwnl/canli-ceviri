@@ -36,7 +36,8 @@ def main() -> int:
             print(f"MISSING {path}")
             continue
         got = sha256(path)
-        ok = got == rec_sha == pub_sha and f.stat().st_size == size
+        # small non-LFS files have no publisher sha256 ("None"); then only the recorded value is checked
+        ok = got == rec_sha and f.stat().st_size == size and (pub_sha in ("None", "") or pub_sha == got)
         bad += 0 if ok else 1
         print(f"{'OK ' if ok else 'BAD'} {path} bytes={f.stat().st_size} sha256={got}")
     print(f"files checked: {n}, problems: {bad}")

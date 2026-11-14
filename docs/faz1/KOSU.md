@@ -1,58 +1,64 @@
-# KOSU — Faz 1 parça 5, 6, 8 nasıl koşulur
+# KOSU — Faz 1 koşu kılavuzu (KART sürüm 2)
 
-Yazan: uygulama ajanı, 14 Kas 2026. Komutlar proje kökünden, **PowerShell**'de koşar. Her komut tek sunucu açar ve
-işi bitince kapatır (parça 8 hariç: iki sunucu birlikte). Sonuç tabloları `out/<asr|mt|e2e>/<tag>/results.tsv` ve
-`docs/faz1/sonuc-<asr|mt|e2e>-<tag>.md` dosyasına yazılır. Komutu `bench/runlog.py` ile sarmak günlüğe kaydı otomatik düşer.
+Yazan: uygulama ajanı, 14 Kas 2026. Komutlar proje kökünden, **PowerShell**'de, tek satır. Her komut kendi sunucusunu açıp
+kapatır; aynı anda tek model sunucusu (yalnız uçtan uca adımında iki). Komutu `bench\runlog.py` ile sarmak GUNLUK'a kaydı düşer.
 
-Sürelerin hepsi **tahmin**: küçük örnek koşularından `bench/estimate_runtime.py` ile ölçeklendi
-(GUNLUK, "Süre tahmini … 3. deneme" kaydı). Bellek sayıları küçük örnek ölçümüdür; kart toplamı farkıdır ve
-masaüstü uygulamaları yüzünden ~±250 MiB gürültülüdür (GUNLUK, Gözlemler 3).
+Süreler **tahmin**: küçük örnek koşularından (`out\stageK\Ksmall`, `out\stageS\Ssmall`) `bench\estimate_stages.py` ile
+ölçeklendi (GUNLUK "Aşama K / S süre tahmini" kaydı). Bellek sayıları küçük örnek ölçümüdür; ekran kartı farkı kart toplamıdır,
+gürültü tabanı ~±250 MiB.
 
-## Başlamadan
-1. KART: boş RAM ≥ 4 GB olmalı ve ekran kartı başka iş yapmamalı (oyun kapalı) → önce Selim'e haber.
-   Ölçüm: `.\.venv\Scripts\python.exe bench\sysstat.py --procs` (`server_procs=0` olmalı).
-2. Küçük örnek koşusunun parça 6'sı bellek baskısıyla durduruldu (14 Kas 10:4x). Uzun koşular arka planda bırakılacaksa
-   Claude Code'un bellek baskısında arka plan kabuğu öldürme davranışı aynı işi yarıda kesebilir; komutu Selim'in kendi
-   PowerShell penceresinde koşması daha güvenli.
-3. Geri alma: `out\asr\<tag>`, `out\mt\<tag>`, `out\e2e\<tag>` klasörünü silmek.
+Sürüm 1'in `run_part5.py`, `run_part6.py`, `run_part8.py` komutları hâlâ çalışır ama KART v2 D4 ile yerlerini aşağıdakiler aldı.
 
-## Parça 5 — yazıya dökme yarışı
+## Ortak kurallar
+- **Dayanıklılık (D8):** aynı komutu yeniden koşmak biten yapılandırmaları atlar (`status.jsonl`'da "skipped"). Her yapılandırmadan
+  önce boş RAM ölçülür; 2 GB altındaysa en çok 10 dk beklenir, sonra "bellek yok" diye kaydedilip geçilir. Kesilen koşuyu
+  yeniden başlatmadan önce: `.\.venv\Scripts\python.exe bench\sysstat.py --procs` (`server_procs=0` olmalı).
+- Claude Code arka plan kabuğunu bellek baskısında öldürebilir; uzun koşuları Selim'in kendi PowerShell penceresinde koşmak daha güvenli.
+- Geri alma: `out\stageK\<tag>`, `out\stageS\<tag>`, `out\blind\<tag>` klasörünü silmek.
+
+## 0. M3 istem biçimi (bir kez; yapıldı)
+`.\.venv\Scripts\python.exe bench\tune_m3.py` — 60 satırlık ayar diliminde üç resmî biçim; seçim `docs\faz1\m3-istem-secimi.json`'a
+yazılır (14 Kas: **jinja**, chrF++ 48,18 · readme 46,83 · tokcfg 44,43). Ekran kartı ~3,2 GB.
+
+## Aşama K — kalite (makine yükünden bağımsız; sessiz makine GEREKMEZ, ama ekran kartını kullanır)
 ```powershell
-.\.venv\Scripts\python.exe bench\runlog.py --label "Parca 5 yaris" --tail 20 -- .\.venv\Scripts\python.exe bench\run_part5.py --tag race
+.\.venv\Scripts\python.exe bench\runlog.py --label "Asama K" --tail 60 -- .\.venv\Scripts\python.exe bench\run_stage_k.py --tag K
 ```
-- Ne yapar: 14 yapılandırma (A0 akışsız; A1, A2 × 160/560/1120 ms) × GPU/CPU; her biri 3 tekrar. WER tam kümede
-  (AMI 695 + GigaSpeech 400 cümle, 76,9 dk) tekrar 1'de; gecikme küme başına 30 rastgele (tohumlu) cümlede, gerçek hızda, her tekrarda.
-- Süre: **~6,9 saat (tahmin)**; en uzunları CPU'da 160 ms (A1 ~56 dk, A2 ~48 dk). Kısaltmak için: `--devices gpu` (~2,3 saat, tahmin),
-  `--latency-n 15`, `--repeats 1` (KART 3 tekrar istiyor).
-- Bellek (küçük örnek): GPU yapılandırmaları kart farkı 1010-2126 MiB, tepe çalışma kümesi 595-697 MB; CPU yapılandırmaları
-  GPU farkı ≈ 0 (gürültü −1…+271), çalışma kümesi 756-960 MB. Aynı anda tek sunucu.
+- İçerik: WER tam kümede (A0; A1, A2 × 160/560/1120 GPU; A1 CPU 560/1120), chrF++ 900 satırda (M1q8, M1q4, M2, M3, M4; bağlam 4096,
+  açgözlü), sonda belirlenimcilik (A1 GPU 160 ve M1q4 küçük örnekte iki kez).
+- Süre: **~1,2 saat (tahmin)**; en uzunları A1 CPU (~13-14 dk/yapılandırma) ve M4 (~13 dk).
+- Bellek: ASR GPU ~1,0-2,1 GB kart farkı, ~0,6-0,7 GB çalışma kümesi; CPU yapılandırmaları ~0,95 GB RAM. Çeviri: M1q4 ~1,5 GB,
+  M1q8 ~2,25 GB, M2 ~2,8-3,0 GB, M3 ~3,2 GB kart farkı; M4 GPU kullanmaz (fark 5 MiB, gürültü içinde), ~2,6 GB RAM.
+- Çıktı: `docs\faz1\sonuc-K-K.md` (WER, yayımlanmış sayıyla ±2 kıyası, D7 sıra sınaması, chrF++ toplam + alan, bağlam, M3 biçimi).
+- Sonra: seçim kuralı 2 ile yazıya dökme modeli seçilir (ana oturum).
 
-## Parça 6 — çeviri yarışı
+## Kör değerlendirme (Aşama K'dan sonra; Selim)
+Soruları hazırla (ana oturum; ekran kartı, ~2-3 dk tahmin: 10 döküm satırı × 4 model çevrilir):
 ```powershell
-.\.venv\Scripts\python.exe bench\runlog.py --label "Parca 6 yaris" --tail 20 -- .\.venv\Scripts\python.exe bench\run_part6.py --tag race
+.\.venv\Scripts\python.exe bench\make_blind_set.py --stage-k out\stageK\K --asr-config A1-gpu-560ms-eou800 --out out\blind\K
 ```
-- Ne yapar: M1q8, M1q4, M2, M3, M4 × 3 tekrar; WMT24++ en-tr_TR 960 satır; chrF++ toplam + alan (literary/news/social/speech),
-  cümle başına süre ortanca/p90, tekrarlar arası chrF++ eşitliği (belirlenimcilik).
-- **M4 şu an koşmaz** (ctranslate2 kurulu değil; GUNLUK "M4 kararı"). Karar çıkana kadar `--models M1q8,M1q4,M2,M3`.
-- Süre: **~2,1 saat (tahmin)** (M1q4 ~22 dk, M1q8 ~34 dk, M2 ~37 dk, M3 ~33 dk).
-- Bellek (küçük örnek / duman testi, bağlam 4096): M1q4 ~1,5 GB, M1q8 ~2,25 GB, M2 ~2,8-3,0 GB, M3 ~3,2 GB kart farkı;
-  tepe çalışma kümesi model dosyası kadar (1,75-3,3 GB; eşlenmiş dosya sayfaları dahil).
+(`--asr-config` seçilen yazıya dökme yapılandırmasının klasör adıdır.) **Selim açar** (tek satır):
+```powershell
+.\.venv\Scripts\python.exe bench\blind_eval.py out\blind\K\questions.json
+```
+Rakam = en iyi · Ctrl + rakam = kabul edilemez · Enter = kaydet ve sonraki · Sol ok = önceki. Kapatılırsa kaldığı yerden açılır.
+Sayım: `.\.venv\Scripts\python.exe bench\count_blind.py out\blind\K` → `out\blind\K\sonuc.md`.
 
-## Parça 8 — uçtan uca
-Çift(ler) parça 5-7 sonuçlarıyla seçilir; sözdizimi `ASR:PARÇA_MS:CİHAZ+MT`. Örnek:
+## Aşama S — süre ve bellek (SESSİZ MAKİNE + Selim'e haber; oyun/tarayıcı kapalı)
+Aşama K ve elemeden sonra; `--asr-models` kalan model(ler), `--pairs` D5'e göre (Selim'in seçtiği çeviri modeli):
 ```powershell
-.\.venv\Scripts\python.exe bench\runlog.py --label "Parca 8" --tail 12 -- .\.venv\Scripts\python.exe bench\run_part8.py --pairs A1:560:gpu+M1q8 --tag race
+.\.venv\Scripts\python.exe bench\runlog.py --label "Asama S" --tail 60 -- .\.venv\Scripts\python.exe bench\run_stage_s.py --tag S --asr-models A1 --pairs A1:560:gpu+M1q8,A1:560:cpu+M4
 ```
-- Ne yapar: tohumlu sırayla 300 sn konuşma (cümle arası 1,2 sn sessizlik) gerçek hızda tek akış olarak beslenir; her kesin metin
-  geldiği an çevirmene gider; cümle sonu → Türkçe satır hazır, ortanca/p90; 3 tekrar.
-- Süre: **çift başına ~20 dk (tahmin)**, gerçek zamanlı olduğu için hızlandırılamaz.
-- Bellek (küçük örnek, A1 560 ms + M1q8): iki sunucu birlikte kart farkı 3187-3418 MiB (KART video bütçesi ≤ 3500 MiB,
-  sınırda), iki sürecin tepe çalışma kümesi toplamı ~3,1 GB. M2 ya da M3 ile çift bu bütçeyi büyük olasılıkla aşar
-  (tek başlarına 2,8-3,2 GB).
+- İçerik: kalan model × 160/560/1120 × GPU/CPU × eşik 800/400 ms, küme başına 30 cümle, 3 tekrar (kesin metin ve taslak gecikmesi,
+  bellek); çeviri süresi 100 satır (≤ 25 kelime, bağlam 1024, 5 model, 3 tekrar); uçtan uca çiftler × 2 eşik × 3 tekrar (bağlam 1024,
+  bütçe: video 3500 / oyun 1500 MiB, 250 MiB'den yakını "sınırda").
+- Süre: **~4,9 saat (tahmin)** (yazıya dökme ~3,2 sa, çeviri ~21 dk, iki çift ~1,3 sa). Bir model daha kalırsa +3,2 sa.
+- Bellek (küçük örnek): A1 560 GPU + M1q4 iki sunucu ~2,5-2,9 GB kart farkı; A1 560 CPU + M4 ~0 GPU (gürültü içinde).
+- Çıktı: `docs\faz1\sonuc-S-S.md`.
 
 ## Küçük örnekle kanıt (14 Kas)
-| parça | komut | sonuç |
+| adım | komut | sonuç |
 |---|---|---|
-| 5 | `run_part5.py --tag small --manifest testdata/small/asr_manifest.jsonl --latency-n 2 --repeats 2` | 14/14 yapılandırma × 2 tekrar hatasız, 1078 sn; `docs/faz1/sonuc-asr-small.md` |
-| 6 | `run_part6.py --tag small --manifest testdata/small/mt.jsonl --repeats 2` | **yarıda kesildi** (bellek baskısı): M1q8, M1q4 2 tekrar, M2 1 tekrar tamam; M3 yalnız duman testinde; M4 kurulu değil |
-| 8 | `run_part8.py --pairs A1:560:gpu+M1q8 --tag small --manifest testdata/small/asr_manifest.jsonl --seconds 120 --repeats 2` | 2/2 tekrar hatasız, 357 sn; `docs/faz1/sonuc-e2e-small.md` |
+| Aşama K + D8 | `run_stage_k.py --tag Ksmall --asr-manifest testdata/small/asr_manifest.jsonl --mt-manifest testdata/small/mt_race20.jsonl` | 3 yapılandırmadan sonra süreç ağacı öldürüldü, yeniden başlatınca 3'ü atlandı, gerisi bitti (254 sn); belirlenimcilik 2/2 |
+| Kör değerlendirme | `make_blind_set.py --stage-k out/stageK/Ksmall --asr-config A1-gpu-560ms-eou800 --out out/blind/Ksmall` + `blind_eval.py --selftest-shots` | 19 soru (küçük havuz: 9 metin + 10 döküm); 3+3 soru programatik, yeniden açılışta soru 4'ten sürdü; cevaplar `out/blind-demo`'da (yarış klasörü dışında) |
+| Aşama S | `run_stage_s.py --tag Ssmall --asr-models A1 --chunks 560 --latency-n 2 --repeats 2 --mt-models M1q4,M4 --mt-manifest testdata/small/mt_race20.jsonl --pairs A1:560:gpu+M1q4,A1:560:cpu+M4 --e2e-manifest testdata/small/asr_manifest.jsonl --e2e-seconds 60` | 20/20 yapılandırma, 1238 sn; `docs/faz1/sonuc-S-Ssmall.md` |

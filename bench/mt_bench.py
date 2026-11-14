@@ -10,8 +10,14 @@ M4 (NLLB-200 1.3B, CTranslate2 int8, CPU) runs in-process.
 Time per sentence: wall time of one /completion request with the model warm
 (--warmup sentences first, not counted), median and p90.
 
+KART v2: --ctx 4096 for the quality pass, 1024 for time/memory (D3); M3 uses the prompt
+format chosen on the tuning slice (D2, --m3-format); the tuning slice
+(testdata/mt/tune60.jsonl) is refused unless --tuning is given, and --tuning is only
+allowed for M3, so the slice can never enter another model's score. Rows without a
+"target" (e.g. ASR output for the blind test) are translated but not scored.
+
 Usage:
-  python bench/mt_bench.py --model M1q8 --manifest testdata/small/mt.jsonl --tag small
+  python bench/mt_bench.py --model M1q8 --manifest testdata/small/mt_race20.jsonl --tag small
 """
 from __future__ import annotations
 
@@ -27,12 +33,14 @@ from pathlib import Path
 
 from common import LLAMA_SERVER, MODELS, OUT, ROOT, read_jsonl, utf8_stdout, write_jsonl, write_text
 from metrics import chrf_pp, chrf_signature
-from prompts import messages_for, read_template, render
+from prompts import messages_for, render, template_for
 from servers import MemSampler, Server, gpu_baseline_mib, post_json
 
 PORT = 8181
 N_PREDICT = 512  # longest WMT24++ en source is a short paragraph; 512 tokens is ample and bounds runaway output
-CTX = 4096  # prompt + output fit comfortably; llama-server default would allocate the model's full context
+CTX = 4096  # KART v2 D3: quality pass (WMT segments are paragraphs); time/memory passes use 1024
+CTX_TIME = 1024  # KART v2 D3: subtitle lines are short; realistic app setting
+TUNE_MANIFEST = "testdata/mt/tune60.jsonl"
 
 CANDIDATES: dict[str, str] = {
     "M1q8": "Hy-MT2-1.8B-Q8_0.gguf",
@@ -58,9 +66,9 @@ def get_json(url: str) -> dict[str, object]:
 
 
 class LlamaTranslator:
-    def __init__(self, model: str, gguf: Path) -> None:
+    def __init__(self, model: str, gguf: Path, m3_format: str = "selected") -> None:
         self.model = model
-        self.info = read_template(gguf)
+        self.info = template_for(model, gguf, m3_format)
         base = f"http://127.0.0.1:{PORT}"
         self.base = base
         probe = post_json(f"{base}/tokenize", {"content": "a", "add_special": True})
@@ -94,15 +102,12 @@ class LlamaTranslator:
 
 
 class NllbTranslator:
-    """M4 via CTranslate2 (CPU). Needs the ctranslate2 package, which is NOT installed (see GUNLUK)."""
+    """M4 via CTranslate2, CPU only (KART v2 D1: the PyPI wheel is a CUDA build; device="cpu" is forced)."""
 
     def __init__(self, model_dir: Path) -> None:
-        try:
-            import ctranslate2  # noqa: PLC0415
-            import sentencepiece  # noqa: PLC0415
-        except ImportError as exc:
-            raise SystemExit(f"M4 unavailable: {exc}. The only PyPI Windows ctranslate2 wheel is a CUDA build; "
-                             "the task boundary forbids installing it (GUNLUK, M4 karari).") from exc
+        import ctranslate2  # noqa: PLC0415
+        import sentencepiece  # noqa: PLC0415
+
         self.tr = ctranslate2.Translator(str(model_dir), device="cpu", compute_type="int8")
         self.sp = sentencepiece.SentencePieceProcessor(model_file=str(model_dir / "sentencepiece.bpe.model"))
 
@@ -121,16 +126,34 @@ def main() -> int:
     ap.add_argument("--warmup", type=int, default=3)
     ap.add_argument("--cpu", action="store_true", help="llama-server with -ngl 0")
     ap.add_argument("--show-prompt", action="store_true")
+    ap.add_argument("--ctx", type=int, default=CTX, help="llama-server context (KART v2 D3: 4096 quality, 1024 time)")
+    ap.add_argument("--m3-format", default="selected", help="M3 only: readme | tokcfg | jinja | selected")
+    ap.add_argument("--tuning", action="store_true", help="allow the tuning slice (M3 format choice only)")
+    ap.add_argument("--name", default="", help="output sub-folder name (default: model)")
     args = ap.parse_args()
 
+    manifest_posix = Path(args.manifest).as_posix()
+    if manifest_posix == TUNE_MANIFEST and not args.tuning:
+        raise SystemExit("the tuning slice is not scored for any model (KART v2 D2); use --tuning (M3 only)")
+    if args.tuning and (args.model != "M3" or manifest_posix != TUNE_MANIFEST):
+        raise SystemExit("--tuning is only for M3 on the tuning slice (KART v2 D2)")
+
     rows = read_jsonl(ROOT / args.manifest)
-    name = args.model + ("-cpu" if args.cpu else "")
+    name = args.name or (args.model + ("-cpu" if args.cpu else ""))
     out_dir = OUT / "mt" / args.tag / name
     out_dir.mkdir(parents=True, exist_ok=True)
     model_path = MODELS / "mt" / CANDIDATES[args.model]
     baseline = gpu_baseline_mib()
     srv: Server | None = None
-    summary: dict[str, object] = {"config": name, "model_file": model_path.name, "manifest": args.manifest,
+    m3_fmt = ""
+    if args.model == "M3":
+        from prompts import selected_m3_format  # noqa: PLC0415
+
+        m3_fmt = selected_m3_format() if args.m3_format == "selected" else args.m3_format
+    summary: dict[str, object] = {"config": name, "model": args.model, "model_file": model_path.name,
+                                  "manifest": manifest_posix, "decoding": "greedy",
+                                  "ctx": None if args.model == "M4" else args.ctx, "m3_format": m3_fmt or None,
+                                  "device": "cpu" if (args.model == "M4" or args.cpu) else "gpu",
                                   "started": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
     if args.model == "M4":
         sampler = MemSampler([os.getpid()], baseline)  # M4 runs in this process
@@ -138,14 +161,14 @@ def main() -> int:
         translator: LlamaTranslator | NllbTranslator = NllbTranslator(model_path)
     else:
         cmd = [str(LLAMA_SERVER), "-m", str(model_path), "--host", "127.0.0.1", "--port", str(PORT),
-               "-ngl", "0" if args.cpu else "99", "-c", str(CTX), "-np", "1", "--no-webui"]
+               "-ngl", "0" if args.cpu else "99", "-c", str(args.ctx), "-np", "1", "--no-webui"]
         summary["server_cmd"] = " ".join(cmd)
         srv = Server("llama-server", cmd, f"http://127.0.0.1:{PORT}/health", log_path=out_dir / "server.log")
         srv.start()
         summary["load_seconds"] = round(srv.load_seconds, 2)
         sampler = MemSampler([srv.pid], baseline)
         sampler.start()
-        translator = LlamaTranslator(args.model, model_path)
+        translator = LlamaTranslator(args.model, model_path, m3_fmt or "selected")
         summary["server_adds_bos"] = translator.server_adds_bos
     try:
         for r in rows[:args.warmup]:
@@ -164,19 +187,20 @@ def main() -> int:
             dt_s = time.perf_counter() - t
             hyps.append(hyp)
             secs.append(dt_s)
-            out_rows.append({"id": r["id"], "domain": r.get("domain"), "source": r["source"], "ref": r["target"],
+            out_rows.append({"id": r["id"], "domain": r.get("domain"), "source": r["source"], "ref": r.get("target"),
                              "hyp": hyp, "seconds": round(dt_s, 4),
                              "prompt_tokens": timings.get("prompt_n"), "gen_tokens": timings.get("predicted_n")})
         write_jsonl(out_dir / "hyps.jsonl", out_rows)
-        refs = [str(r["target"]) for r in rows]
         summary["n"] = len(rows)
-        summary["chrf_pp"] = round(chrf_pp(hyps, refs), 3)
-        summary["chrf_signature"] = chrf_signature()
-        by_dom: dict[str, float] = {}
-        for d in sorted({str(r.get("domain")) for r in rows}):
-            idx = [i for i, r in enumerate(rows) if str(r.get("domain")) == d]
-            by_dom[d] = round(chrf_pp([hyps[i] for i in idx], [refs[i] for i in idx]), 3)
-        summary["chrf_pp_by_domain"] = by_dom
+        if all("target" in r for r in rows):
+            refs = [str(r["target"]) for r in rows]
+            summary["chrf_pp"] = round(chrf_pp(hyps, refs), 3)
+            summary["chrf_signature"] = chrf_signature()
+            by_dom: dict[str, float] = {}
+            for d in sorted({str(r.get("domain")) for r in rows}):
+                idx = [i for i, r in enumerate(rows) if str(r.get("domain")) == d]
+                by_dom[d] = round(chrf_pp([hyps[i] for i in idx], [refs[i] for i in idx]), 3)
+            summary["chrf_pp_by_domain"] = by_dom
         summary["sec_per_sentence_median"] = round(statistics.median(secs), 4)
         summary["sec_per_sentence_p90"] = round(pct(secs, 0.9), 4)
         summary["empty_outputs"] = sum(1 for h in hyps if not h)

@@ -33,7 +33,7 @@ def run_one(model: str, chunk: int, device: str, manifest: str, latency_n: int, 
     if skip_wer:
         cmd.append("--skip-wer")
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=ROOT)
-    name = f"{model}-{device}-{chunk}ms" if chunk else f"{model}-{device}-offline"
+    name = f"{model}-{device}-{chunk}ms-eou800" if chunk else f"{model}-{device}-offline"
     if p.returncode != 0:
         tail = p.stdout.decode("utf-8", errors="replace")[-1500:]
         return {"config": name, "error": f"exit {p.returncode}: {tail}"}

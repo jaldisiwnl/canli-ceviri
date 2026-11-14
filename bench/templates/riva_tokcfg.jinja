@@ -1,0 +1,112 @@
+{%- set language_pairs = {
+  'en-cs': {'source': 'English', 'target': 'Czech'},
+  'en-da': {'source': 'English', 'target': 'Danish'},
+  'en-de': {'source': 'English', 'target': 'German'},
+  'en-el': {'source': 'English', 'target': 'Greek'},
+  'en-es': {'source': 'English', 'target': 'European Spanish'},
+  'en-es-es': {'source': 'English', 'target': 'European Spanish'},
+  'en-es-us': {'source': 'English', 'target': 'Latin American Spanish'},
+  'en-fi': {'source': 'English', 'target': 'Finnish'},
+  'en-fr': {'source': 'English', 'target': 'French'},
+  'en-hu': {'source': 'English', 'target': 'Hungarian'},
+  'en-it': {'source': 'English', 'target': 'Italian'},
+  'en-lt': {'source': 'English', 'target': 'Lithuanian'},
+  'en-lv': {'source': 'English', 'target': 'Latvian'},
+  'en-nl': {'source': 'English', 'target': 'Dutch'},
+  'en-no': {'source': 'English', 'target': 'Norwegian'},
+  'en-pl': {'source': 'English', 'target': 'Polish'},
+  'en-pt': {'source': 'English', 'target': 'European Portuguese'},
+  'en-pt-pt': {'source': 'English', 'target': 'European Portuguese'},
+  'en-pt-br': {'source': 'English', 'target': 'Brazilian Portuguese'},
+  'en-ro': {'source': 'English', 'target': 'Romanian'},
+  'en-ru': {'source': 'English', 'target': 'Russian'},
+  'en-sk': {'source': 'English', 'target': 'Slovak'},
+  'en-sv': {'source': 'English', 'target': 'Swedish'},
+  'en-zh': {'source': 'English', 'target': 'Simplified Chinese'},
+  'en-zh-cn': {'source': 'English', 'target': 'Simplified Chinese'},
+  'en-zh-tw': {'source': 'English', 'target': 'Traditional Chinese'},
+  'en-ja': {'source': 'English', 'target': 'Japanese'},
+  'en-hi': {'source': 'English', 'target': 'Hindi'},
+  'en-ko': {'source': 'English', 'target': 'Korean'},
+  'en-et': {'source': 'English', 'target': 'Estonian'},
+  'en-sl': {'source': 'English', 'target': 'Slovenian'},
+  'en-bg': {'source': 'English', 'target': 'Bulgarian'},
+  'en-uk': {'source': 'English', 'target': 'Ukrainian'},
+  'en-hr': {'source': 'English', 'target': 'Croatian'},
+  'en-ar': {'source': 'English', 'target': 'Arabic'},
+  'en-vi': {'source': 'English', 'target': 'Vietnamese'},
+  'en-tr': {'source': 'English', 'target': 'Turkish'},
+  'en-id': {'source': 'English', 'target': 'Indonesian'},
+  'en-th': {'source': 'English', 'target': 'Thai'},
+  'cs-en': {'source': 'Czech', 'target': 'English'},
+  'da-en': {'source': 'Danish', 'target': 'English'},
+  'de-en': {'source': 'German', 'target': 'English'},
+  'el-en': {'source': 'Greek', 'target': 'English'},
+  'es-en': {'source': 'European Spanish', 'target': 'English'},
+  'es-es-en': {'source': 'European Spanish', 'target': 'English'},
+  'es-us-en': {'source': 'Latin American Spanish', 'target': 'English'},
+  'fi-en': {'source': 'Finnish', 'target': 'English'},
+  'fr-en': {'source': 'French', 'target': 'English'},
+  'hu-en': {'source': 'Hungarian', 'target': 'English'},
+  'it-en': {'source': 'Italian', 'target': 'English'},
+  'lt-en': {'source': 'Lithuanian', 'target': 'English'},
+  'lv-en': {'source': 'Latvian', 'target': 'English'},
+  'nl-en': {'source': 'Dutch', 'target': 'English'},
+  'no-en': {'source': 'Norwegian', 'target': 'English'},
+  'pl-en': {'source': 'Polish', 'target': 'English'},
+  'pt-en': {'source': 'European Portuguese', 'target': 'English'},
+  'pt-pt-en': {'source': 'European Portuguese', 'target': 'English'},
+  'pt-br-en': {'source': 'Brazilian Portuguese', 'target': 'English'},
+  'ro-en': {'source': 'Romanian', 'target': 'English'},
+  'ru-en': {'source': 'Russian', 'target': 'English'},
+  'sk-en': {'source': 'Slovak', 'target': 'English'},
+  'sv-en': {'source': 'Swedish', 'target': 'English'},
+  'zh-en': {'source': 'Simplified Chinese', 'target': 'English'},
+  'zh-cn-en': {'source': 'Simplified Chinese', 'target': 'English'},
+  'zh-tw-en': {'source': 'Traditional Chinese', 'target': 'English'},
+  'ja-en': {'source': 'Japanese', 'target': 'English'},
+  'hi-en': {'source': 'Hindi', 'target': 'English'},
+  'ko-en': {'source': 'Korean', 'target': 'English'},
+  'et-en': {'source': 'Estonian', 'target': 'English'},
+  'sl-en': {'source': 'Slovenian', 'target': 'English'},
+  'bg-en': {'source': 'Bulgarian', 'target': 'English'},
+  'uk-en': {'source': 'Ukrainian', 'target': 'English'},
+  'hr-en': {'source': 'Croatian', 'target': 'English'},
+  'ar-en': {'source': 'Arabic', 'target': 'English'},
+  'vi-en': {'source': 'Vietnamese', 'target': 'English'},
+  'tr-en': {'source': 'Turkish', 'target': 'English'},
+  'id-en': {'source': 'Indonesian', 'target': 'English'},
+  'th-en': {'source': 'Thai', 'target': 'English'}
+} -%}
+
+{%- set system_message = '' -%}
+
+{%- if messages[0]['role'] == 'system' -%}
+  {%- set lang_pair = messages[0]['content'] | trim -%}
+  {%- set messages = messages[1:] -%}
+  {%- if lang_pair in language_pairs -%}
+    {%- set source_lang = language_pairs[lang_pair]['source'] -%}
+    {%- set target_lang = language_pairs[lang_pair]['target'] -%}
+    {%- set system_message = 'You are an expert at translating text from ' + source_lang + ' to ' + target_lang + '.' -%}
+  {%- else -%}
+    {%- set system_message = lang_pair -%}
+  {%- endif -%}
+{%- endif -%}
+
+{%- if system_message -%}
+  {{- '<s>System\n' + system_message + '</s>\n' -}}
+{%- endif -%}
+
+{%- for message in messages -%}
+  {%- if (message['role'] in ['user']) != (loop.index0 % 2 == 0) -%}
+    {{- raise_exception('Conversation roles must alternate between user and assistant') -}}
+  {%- elif message['role'] == 'user' -%}
+    {{- '<s>User\n' + message['content'] | trim + '</s>\n' -}}
+  {%- elif message['role'] == 'assistant' -%}
+    {{- '<s>Assistant\n' + message['content'] | trim + '</s>\n' -}}
+  {%- endif -%}
+{%- endfor -%}
+
+{%- if add_generation_prompt -%}
+  {{ '<s>Assistant\n' }}
+{%- endif -%}

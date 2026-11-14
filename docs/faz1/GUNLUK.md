@@ -1317,3 +1317,565 @@ Yazan: uygulama ajanı. Her maddenin dayanağı yukarıdaki bir komut kaydıdır
 21. **Ekran kartı belleği başlangıca dönmedi**: başlangıç 3018 MiB, bitiş 3637 MiB; ama nvidia-smi süreç listesinde llama/nemo süreci yok ve psutil ile sunucu süreci 0. Fark masaüstü uygulamalarının (Chrome, Discord, Spotify, NVIDIA Overlay açıktı) oynamasıdır; bunu kanıtlayamam, yalnız bizim sürecimizin kalmadığını kanıtlayabilirim.
 22. **Bütçe**: A1 560 ms + M1q8 birlikte kart farkı 3187-3418 MiB (KART ≤ 3500, sınırda). M2 (2,8-3,0 GB) ve M3 (~3,2 GB) tek başına neredeyse bütçenin tamamı; bunlarla video modu çifti bütçeyi aşar. "Ekran kartı belleği" sayısı bağlam boyuna (`-c 4096`) bağlı.
 23. **Günlük kaybı (ajanın hatası).** ~10:46'da bu dosya, okumadan önce yazma kipinde açılan bir Python satırıyla boşaldı (makine kuralının tam olarak uyardığı tuzak). 10:46 öncesi kayıtlar `out/logs/` tam çıktılarından yeniden kuruldu; o kayıtlarda komut satırı ve çıkış kodu yok. Telafi: ortam, sha256 (11/11 dosya), alet sınaması (10/10), belirlenimcilik ve kayıtlı sonuçlar "Yeniden doğrulama" başlıklarıyla tam kayıtla yeniden koşuldu; `runlog.py` artık komut ve çıkış kodunu log dosyasının başına da yazar. Duman testleri ve küçük örnek koşuları yeniden koşulmadı (ekran kartı/bellek); kanıtları `out/` altındaki summary.json/hyps.jsonl dosyaları ve yeniden kurulan kayıtlardaki çıktılardır.
+
+### 2026-11-14 10:53:32 +0300 - not
+
+GOREV 2 basladi: KART surum 2 (D1-D10) koda gecirilecek. Ajan: uygulama ajani (Opus). GUNLUK yalniz ekleme kipinde yazilir (runlog.py ve append_file.py).
+
+### 2026-11-14 10:53:33 +0300 - D1: ctranslate2 4.9.0 kurulumu (yalniz device=cpu kullanilacak)
+
+- komut: `uv pip install --python .venv/Scripts/python.exe ctranslate2==4.9.0`
+- cikis kodu: 0 - sure: 3.3 sn - tam cikti: `out/logs/20261114-105336-D1-ctranslate2-4-9-0-kurulumu-yalniz-device-cpu-ku.txt`
+- cikti (son 3 satir):
+```
+Resolved 3 packages in 219ms
+Installed 1 package in 598ms
+ + ctranslate2==4.9.0
+```
+
+### 2026-11-14 10:53:37 +0300 - D1: NLLB CT2 deposu listesi
+
+- komut: `.\.venv\Scripts\python.exe bench/hf_ls.py OpenNMT/nllb-200-distilled-1.3B-ct2-int8`
+- cikis kodu: 0 - sure: 1.1 sn - tam cikti: `out/logs/20261114-105338-D1-NLLB-CT2-deposu-listesi.txt`
+- cikti (son 10 satir):
+```
+repo=OpenNMT/nllb-200-distilled-1.3B-ct2-int8 sha=70f572adafa4794890ce7826156a4209717855af lastModified=2023-11-30T17:57:27.000Z gated=False
+.gitattributes	1224	-
+README.md	8872	-
+config.json	1071	-
+generation_config.json	189	-
+model.bin	1377755738	89dc4b9eb7f4dcd3ff36023c9b1c55fcecb47ddc0df97ab31b068ef9cf194940
+shared_vocabulary.json	5921176	-
+special_tokens_map.json	3548	-
+tokenizer.json	17331176	e316b82de11d0f951f370943b3c438311629547285129b0b81dadabd01bca665
+tokenizer_config.json	564	-
+```
+
+### 2026-11-14 10:53:55 +0300 - D1 indirme: NLLB CT2 config.json
+
+- komut: `.\.venv\Scripts\python.exe bench/fetch.py hf OpenNMT/nllb-200-distilled-1.3B-ct2-int8 config.json models/mt/nllb-200-distilled-1.3B-ct2-int8`
+- cikis kodu: 0 - sure: 0.8 sn - tam cikti: `out/logs/20261114-105356-D1-indirme-NLLB-CT2-config-json.txt`
+- cikti (son 3 satir):
+```
+free_disk_gb_before=17.32 download_gb=0.000 publisher_sha256=None (none (not an LFS file))
+downloaded 1071 bytes -> C:\Users\Selim\Desktop\canli-ceviri\models\mt\nllb-200-distilled-1.3B-ct2-int8\config.json
+file=models/mt/nllb-200-distilled-1.3B-ct2-int8/config.json bytes=1071 sha256=bb11352c2579e31d4251500cd3d813beb6ab083c8a60268db52e9698c1c9cda2 match=yayimci-yok size_ok=True
+```
+
+### 2026-11-14 10:53:56 +0300 - D1 indirme: NLLB CT2 shared_vocabulary.json
+
+- komut: `.\.venv\Scripts\python.exe bench/fetch.py hf OpenNMT/nllb-200-distilled-1.3B-ct2-int8 shared_vocabulary.json models/mt/nllb-200-distilled-1.3B-ct2-int8`
+- cikis kodu: 0 - sure: 1.0 sn - tam cikti: `out/logs/20261114-105357-D1-indirme-NLLB-CT2-shared-vocabulary-json.txt`
+- cikti (son 3 satir):
+```
+free_disk_gb_before=17.32 download_gb=0.006 publisher_sha256=None (none (not an LFS file))
+downloaded 5921176 bytes -> C:\Users\Selim\Desktop\canli-ceviri\models\mt\nllb-200-distilled-1.3B-ct2-int8\shared_vocabulary.json
+file=models/mt/nllb-200-distilled-1.3B-ct2-int8/shared_vocabulary.json bytes=5921176 sha256=af53bfd0e6f726209e7325e45b87ab3b14e5856f7d42d7b9be91de3287c45267 match=yayimci-yok size_ok=True
+```
+
+### 2026-11-14 10:54:15 +0300 - D2: ayar dilimi / yaris kumesi / sure kumesi bolmesi
+
+- komut: `.\.venv\Scripts\python.exe bench/make_mt_split.py`
+- cikis kodu: 0 - sure: 0.3 sn - tam cikti: `out/logs/20261114-105415-D2-ayar-dilimi-yaris-kumesi-sure-kumesi-bolmesi.txt`
+- cikti (son 5 satir):
+```
+testdata/mt/tune60.jsonl: 60 rows, domains {'news': 15, 'social': 15, 'speech': 15, 'literary': 15}
+testdata/mt/race900.jsonl: 900 rows, domains {'news': 134, 'social': 479, 'speech': 96, 'literary': 191}
+testdata/mt/time100.jsonl: 100 rows, domains {'news': 2, 'social': 77, 'literary': 21}
+testdata/small/mt_race20.jsonl: 20 rows, domains {'news': 1, 'social': 9, 'speech': 1, 'literary': 9}
+tune & race = 0; tune | race = 960
+```
+
+### 2026-11-14 10:53:57 +0300 - D1 indirme: NLLB CT2 model.bin
+
+- komut: `.\.venv\Scripts\python.exe bench/fetch.py hf OpenNMT/nllb-200-distilled-1.3B-ct2-int8 model.bin models/mt/nllb-200-distilled-1.3B-ct2-int8`
+- cikis kodu: 0 - sure: 18.9 sn - tam cikti: `out/logs/20261114-105416-D1-indirme-NLLB-CT2-model-bin.txt`
+- cikti (son 3 satir):
+```
+free_disk_gb_before=17.32 download_gb=1.378 publisher_sha256=89dc4b9eb7f4dcd3ff36023c9b1c55fcecb47ddc0df97ab31b068ef9cf194940 (hf-lfs-sha256)
+downloaded 1377755738 bytes -> C:\Users\Selim\Desktop\canli-ceviri\models\mt\nllb-200-distilled-1.3B-ct2-int8\model.bin
+file=models/mt/nllb-200-distilled-1.3B-ct2-int8/model.bin bytes=1377755738 sha256=89dc4b9eb7f4dcd3ff36023c9b1c55fcecb47ddc0df97ab31b068ef9cf194940 match=EVET size_ok=True
+```
+
+### 2026-11-14 10:54:17 +0300 - D1 indirme: NLLB sentencepiece.bpe.model (resmi facebook deposu; CT2 deposunda yok, tokenizer.json sha256 iki depoda ayni)
+
+- komut: `.\.venv\Scripts\python.exe bench/fetch.py hf facebook/nllb-200-distilled-1.3B sentencepiece.bpe.model models/mt/nllb-200-distilled-1.3B-ct2-int8`
+- cikis kodu: 0 - sure: 1.5 sn - tam cikti: `out/logs/20261114-105418-D1-indirme-NLLB-sentencepiece-bpe-model-resmi-face.txt`
+- cikti (son 3 satir):
+```
+free_disk_gb_before=15.94 download_gb=0.005 publisher_sha256=14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a (hf-lfs-sha256)
+downloaded 4852054 bytes -> C:\Users\Selim\Desktop\canli-ceviri\models\mt\nllb-200-distilled-1.3B-ct2-int8\sentencepiece.bpe.model
+file=models/mt/nllb-200-distilled-1.3B-ct2-int8/sentencepiece.bpe.model bytes=4852054 sha256=14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a match=EVET size_ok=True
+```
+
+### 2026-11-14 10:54:33 +0300 - D2: M3'un uc resmi istem bicimini kaydet
+
+- komut: `.\.venv\Scripts\python.exe bench/fetch_riva_templates.py`
+- cikis kodu: 0 - sure: 1.3 sn - tam cikti: `out/logs/20261114-105435-D2-M3-un-uc-resmi-istem-bicimini-kaydet.txt`
+- cikti (son 3 satir):
+```
+readme: 5906 bytes sha256=1bfdc21fe4a64c97c61b9feebba58b1546ae25fa21f858bb2b99d78a838e14d9 <- https://huggingface.co/nvidia/Riva-Translate-4B-Instruct-v2/blob/040d958b128018ff0bed2542a7b51005e9ea563c/README.md (### Chat Template Structure)
+tokcfg: 5738 bytes sha256=02a266499b6423b4889e933027aa7b0c57758751c28afc8ce6d197657c074ef6 <- https://huggingface.co/nvidia/Riva-Translate-4B-Instruct-v2/blob/1ae80e4da86c25a82947d623bd54292bb4af8e2c/tokenizer_config.json (chat_template)
+jinja: 5512 bytes sha256=44ff345241be02576c74a434f45cac495854abdd3fa542a574976dfa4b5cc173 <- https://huggingface.co/nvidia/Riva-Translate-4B-Instruct-v2/blob/1ae80e4da86c25a82947d623bd54292bb4af8e2c/chat_template.jinja
+```
+
+### 2026-11-14 10:56:12 +0300 - D6: uctan uca kucuk ornekte kesin metin almayan cumleler (rep1)
+
+- komut: `.\.venv\Scripts\python.exe bench/diag_e2e_missing.py out/e2e/small/rep1/A1-gpu-560ms+M1q8 testdata/small/asr_manifest.jsonl 120 out/asr/small/rep1/A1-gpu-560ms/hyps.jsonl`
+- cikis kodu: 0 - sure: 0.8 sn - tam cikti: `out/logs/20261114-105613-D6-uctan-uca-kucuk-ornekte-kesin-metin-almayan-cum.txt`
+- cikti (son 13 satir):
+```
+utterances 26, with final 24, missing [4, 16]
+
+#4 id=AMI_ES2004d_H03_FEE016_0042220_0042274 set=ami 0.54s window [26.86, 27.40]
+  REF : Certainly.
+  FAST: 'Certainly'
+  near final: utt=3 last_word_end=25.6 arrival=26.85 text='UPS or living the during feels me love the arms and the white hearts that is so cool'
+  near final: utt=5 last_word_end=30.0 arrival=30.78 text='ty Bob'
+
+#16 id=AMI_IS1009a_H02_FIO084_0048273_0048366 set=ami 0.93s window [106.34, 107.27]
+  REF : Oh.
+  FAST: ''
+  near final: utt=15 last_word_end=104.8 arrival=105.82 text="and then just out of curiosity is it sort of like a modular house where it's basically sort of pre built and then it just comes on a big truck"
+  near final: utt=17 last_word_end=109.44 arrival=110.30 text="so it's got pretty much everything"
+```
+
+### 2026-11-14 10:56:13 +0300 - D6: uctan uca kucuk ornekte kesin metin almayan cumleler (rep2)
+
+- komut: `.\.venv\Scripts\python.exe bench/diag_e2e_missing.py out/e2e/small/rep2/A1-gpu-560ms+M1q8 testdata/small/asr_manifest.jsonl 120 out/asr/small/rep1/A1-gpu-560ms/hyps.jsonl`
+- cikis kodu: 0 - sure: 0.8 sn - tam cikti: `out/logs/20261114-105614-D6-uctan-uca-kucuk-ornekte-kesin-metin-almayan-cum.txt`
+- cikti (son 13 satir):
+```
+utterances 26, with final 24, missing [4, 16]
+
+#4 id=AMI_ES2004d_H03_FEE016_0042220_0042274 set=ami 0.54s window [26.86, 27.40]
+  REF : Certainly.
+  FAST: 'Certainly'
+  near final: utt=3 last_word_end=25.6 arrival=26.85 text='UPS or living the during feels me love the arms and the white hearts that is so cool'
+  near final: utt=5 last_word_end=30.0 arrival=30.78 text='ty Bob'
+
+#16 id=AMI_IS1009a_H02_FIO084_0048273_0048366 set=ami 0.93s window [106.34, 107.27]
+  REF : Oh.
+  FAST: ''
+  near final: utt=15 last_word_end=104.8 arrival=105.81 text="and then just out of curiosity is it sort of like a modular house where it's basically sort of pre built and then it just comes on a big truck"
+  near final: utt=17 last_word_end=109.44 arrival=110.29 text="so it's got pretty much everything"
+```
+
+### 2026-11-14 10:58:31 +0300 - D1: bos RAM / GPU (M4 duman testinden once)
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py --procs`
+- cikis kodu: 0 - sure: 0.4 sn - tam cikti: `out/logs/20261114-105831-D1-bos-RAM-GPU-M4-duman-testinden-once.txt`
+- cikti (son 4 satir):
+```
+disk_free_gb=15.93
+ram_free_gb=3.45 ram_total_gb=16.98
+gpu_used_mib=3644
+server_procs=0 
+```
+
+### 2026-11-14 10:58:31 +0300 - D1: M4 duman testi (NLLB 1.3B CT2 int8, device=cpu, 5 cumle; GPU farki olculur)
+
+- komut: `.\.venv\Scripts\python.exe bench/smoke_mt.py --models M4`
+- cikis kodu: 0 - sure: 12.9 sn - tam cikti: `out/logs/20261114-105844-D1-M4-duman-testi-NLLB-1-3B-CT2-int8-device-cpu-5-.txt`
+- cikti (son 13 satir):
+```
+[M4] load None s, server_adds_bos None, sec/sentence median 0.6947, chrF++(5) 33.995, gpu delta 5 MiB, rss peak 2571.1 MB
+  EN: I need to document this crap.
+  TR: Bu saçmalığı belgelemeliyim.
+  EN: With digital tools, it is easier than ever to create, edit, and publish your work to the world. But there's a cost. It's also easier than ever to spread misinformation, and fake news has become a real issue in recent times. We see this with students. According to a Stanford study, only 25% of high school students were able to identify an accurate news story compared to a fake one. Students also had a hard time distinguishing between real and fake photographs, as well as authentic and staged videos.
+  TR: Dijital araçlarla, eserlerinizi dünyaya oluşturmak, düzenlemek ve yayınlamak her zamankinden daha kolaydır. Ancak bir maliyet var. Yanlış bilgi yaymak da her zamankinden daha kolaydır ve sahte haberler son zamanlarda gerçek bir sorun haline geldi. Bunu öğrencilerle görüyoruz.
+  EN: Washington state briefly had a statewide jail oversight office from 1981-87, which the United States Department of Justice once trumpeted as a model for systems around the country. Unfortunately, the Legislature eliminated statewide jail oversight over the objections of jail administrators, civil rights groups, and others.
+  TR: Washington eyaletinde 1981-87 yıllarında kısa bir süre için eyalet çapında bir hapishane denetim ofisi vardı.
+  EN: @user33 wow!
+  TR: @user33 ha!
+  EN: I mean I've drunlk all the beer but still don't have a job. WTF. How does this universe even work
+  TR: Yani bütün biraları içtim ama hala işim yok.
+
+models failed: 0
+```
+
+### 2026-11-14 10:58:53 +0300 - D2: M3 istem bicimi secimi ayar diliminde (60 satir x 3 bicim)
+
+- komut: `.\.venv\Scripts\python.exe bench/tune_m3.py`
+- cikis kodu: 0 - sure: 393.4 sn - tam cikti: `out/logs/20261114-110527-D2-M3-istem-bicimi-secimi-ayar-diliminde-60-satir-.txt`
+- cikti (son 4 satir):
+```
+readme: chrF++ 46.83 by domain {'literary': 44.91, 'news': 50.282, 'social': 33.365, 'speech': 47.702} empty 0 prompt "System\nYou are an expert at translating text from English to Turkish.</s>\n<s>User\nWhat is the Turkish translation of the sentence: At the precinct level, we just need to look at the Sydney CBD as an example of an area which has grown from its pre-settlement landscape into a two-storey city, from a maximum height of 150 feet to the soaring towers of today. At a much scaled-down level, the same can occur across Sydney's town centres located around transport nodes. Inner suburbs must also evolve, with a swing to more affordable apartment living at heights below the tree tops on key sites. Of course, the new growth in housing needs to be well-designed and trees, landscaping and parks need to be included along with other essential infrastructure.</s>\n<s>Assistant\n"
+tokcfg: chrF++ 44.434 by domain {'literary': 41.982, 'news': 48.512, 'social': 32.227, 'speech': 44.928} empty 0 prompt "System\nYou are an expert at translating text from English to Turkish.</s>\n<s>User\nAt the precinct level, we just need to look at the Sydney CBD as an example of an area which has grown from its pre-settlement landscape into a two-storey city, from a maximum height of 150 feet to the soaring towers of today. At a much scaled-down level, the same can occur across Sydney's town centres located around transport nodes. Inner suburbs must also evolve, with a swing to more affordable apartment living at heights below the tree tops on key sites. Of course, the new growth in housing needs to be well-designed and trees, landscaping and parks need to be included along with other essential infrastructure.</s>\n<s>Assistant\n"
+jinja: chrF++ 48.182 by domain {'literary': 46.767, 'news': 50.642, 'social': 37.175, 'speech': 48.792} empty 0 prompt "System\n</s>\n<s>User\nTranslate this into Turkish: At the precinct level, we just need to look at the Sydney CBD as an example of an area which has grown from its pre-settlement landscape into a two-storey city, from a maximum height of 150 feet to the soaring towers of today. At a much scaled-down level, the same can occur across Sydney's town centres located around transport nodes. Inner suburbs must also evolve, with a swing to more affordable apartment living at heights below the tree tops on key sites. Of course, the new growth in housing needs to be well-designed and trees, landscaping and parks need to be included along with other essential infrastructure.</s>\n<s>Assistant\n"
+SELECTED: jinja
+```
+
+### 2026-11-14 11:06:04 +0300 - D2 testleri: bolme ve ayar dilimi korumasi
+
+- komut: `.\.venv\Scripts\python.exe -m pytest tests/test_split.py -v -p no:cacheprovider`
+- cikis kodu: 0 - sure: 5.1 sn - tam cikti: `out/logs/20261114-110609-D2-testleri-bolme-ve-ayar-dilimi-korumasi.txt`
+- cikti (son 14 satir):
+```
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Selim\Desktop\canli-ceviri\.venv\Scripts\python.exe
+rootdir: C:\Users\Selim\Desktop\canli-ceviri
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+tests/test_split.py::test_tune_race_disjoint_and_complete PASSED         [ 16%]
+tests/test_split.py::test_tune_has_15_per_domain PASSED                  [ 33%]
+tests/test_split.py::test_time_and_small_sets_come_from_race PASSED      [ 50%]
+tests/test_split.py::test_mt_bench_refuses_tuning_slice_without_flag PASSED [ 66%]
+tests/test_split.py::test_tuning_flag_only_for_m3 PASSED                 [ 83%]
+tests/test_split.py::test_stage_scripts_default_to_race_sets PASSED      [100%]
+
+============================== 6 passed in 4.33s ==============================
+```
+
+### 2026-11-14 11:06:22 +0300 - D8 kaniti oncesi bos RAM
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py --procs`
+- cikis kodu: 0 - sure: 0.5 sn - tam cikti: `out/logs/20261114-110623-D8-kaniti-oncesi-bos-RAM.txt`
+- cikti (son 4 satir):
+```
+disk_free_gb=16.72
+ram_free_gb=2.56 ram_total_gb=16.98
+gpu_used_mib=3823
+server_procs=0 
+```
+
+### 2026-11-14 11:06:29 +0300 - D8 kaniti: Asama K kucuk ornek, 1. baslatma (yarida kesilecek)
+
+- komut: `.\.venv\Scripts\python.exe bench/run_stage_k.py --tag Ksmall --asr-manifest testdata/small/asr_manifest.jsonl --mt-manifest testdata/small/mt_race20.jsonl`
+- cikis kodu: 15 - sure: 21.5 sn - tam cikti: `out/logs/20261114-110650-D8-kaniti-Asama-K-kucuk-ornek-1-baslatma-yarida-ke.txt`
+- cikti (son 3 satir):
+```
+[11:06:34] asr/A0-gpu-offline: done in 5 s (free RAM before 5.03 GB)
+[11:06:43] asr/A1-gpu-160ms-eou800: done in 9 s (free RAM before 5.13 GB)
+[11:06:49] asr/A1-gpu-560ms-eou800: done in 6 s (free RAM before 4.97 GB)
+```
+
+### 2026-11-14 11:06:50 +0300 - D8 kaniti: 3 yapilandirma bittikten sonra Asama K surec agacini oldur
+
+- komut: `.\.venv\Scripts\python.exe bench/kill_stage.py run_stage_k.py`
+- cikis kodu: 0 - sure: 0.1 sn - tam cikti: `out/logs/20261114-110650-D8-kaniti-3-yapilandirma-bittikten-sonra-Asama-K-s.txt`
+- cikti (son 5 satir):
+```
+kill 40112 C:\Users\Selim\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\python.exe bench/run_stage_k.py --tag Ksmall -
+kill 27468 C:\Users\Selim\Desktop\canli-ceviri\.venv\Scripts\python.exe C:\Users\Selim\Desktop\canli-ceviri\bench\asr_bench.py --mo
+kill 22632 C:\Users\Selim\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\python.exe C:\Users\Selim\Desktop\canli-ceviri
+kill 33448 C:\Users\Selim\Desktop\canli-ceviri\.venv\Scripts\python.exe bench/run_stage_k.py --tag Ksmall --asr-manifest testdata/s
+killed 4 processes
+```
+
+### 2026-11-14 11:06:59 +0300 - D8 kaniti: oldurmeden sonra kalan sunucu sureci ve bos RAM
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py --procs`
+- cikis kodu: 0 - sure: 0.2 sn - tam cikti: `out/logs/20261114-110700-D8-kaniti-oldurmeden-sonra-kalan-sunucu-sureci-ve-.txt`
+- cikti (son 4 satir):
+```
+disk_free_gb=26.48
+ram_free_gb=5.17 ram_total_gb=16.98
+gpu_used_mib=2440
+server_procs=0 
+```
+
+### 2026-11-14 11:07:23 +0300 - D8 kaniti: Asama K kucuk ornek, 2. baslatma (bitenleri atlamali)
+
+- komut: `.\.venv\Scripts\python.exe bench/run_stage_k.py --tag Ksmall --asr-manifest testdata/small/asr_manifest.jsonl --mt-manifest testdata/small/mt_race20.jsonl`
+- cikis kodu: 0 - sure: 254.0 sn - tam cikti: `out/logs/20261114-111137-D8-kaniti-Asama-K-kucuk-ornek-2-baslatma-bitenleri.txt`
+- cikti (son 58 satir):
+```
+[11:07:23] asr/A0-gpu-offline: skipped (already done)
+[11:07:23] asr/A1-gpu-160ms-eou800: skipped (already done)
+[11:07:23] asr/A1-gpu-560ms-eou800: skipped (already done)
+[11:07:29] asr/A1-gpu-1120ms-eou800: done in 6 s (free RAM before 5.09 GB)
+[11:07:39] asr/A2-gpu-160ms-eou800: done in 10 s (free RAM before 5.14 GB)
+[11:07:46] asr/A2-gpu-560ms-eou800: done in 7 s (free RAM before 5.08 GB)
+[11:07:52] asr/A2-gpu-1120ms-eou800: done in 6 s (free RAM before 4.78 GB)
+[11:08:19] asr/A1-cpu-560ms-eou800: done in 26 s (free RAM before 4.76 GB)
+[11:08:44] asr/A1-cpu-1120ms-eou800: done in 25 s (free RAM before 5.14 GB)
+[11:09:02] mt/M1q8: done in 18 s (free RAM before 5.09 GB)
+[11:09:16] mt/M1q4: done in 14 s (free RAM before 5.11 GB)
+[11:09:42] mt/M2: done in 26 s (free RAM before 5.11 GB)
+[11:10:06] mt/M3: done in 24 s (free RAM before 5.16 GB)
+[11:10:45] mt/M4: done in 38 s (free RAM before 5.29 GB)
+[11:10:54] asr/det-A1-gpu-160ms-a: done in 10 s (free RAM before 3.26 GB)
+[11:11:03] asr/det-A1-gpu-160ms-b: done in 9 s (free RAM before 3.45 GB)
+[11:11:21] mt/det-M1q4-a: done in 17 s (free RAM before 3.63 GB)
+[11:11:37] mt/det-M1q4-b: done in 16 s (free RAM before 3.83 GB)
+# Sonuç — Aşama K (kalite), Ksmall
+
+`bench/run_stage_k.py` yazar; elle düzenlenmez.
+
+- yazıya dökme kümesi: `testdata/small/asr_manifest.jsonl`; çeviri kümesi: `testdata/small/mt_race20.jsonl` (ayar dilimi dışında)
+- çözme: açgözlü (bütün çeviri modelleri); çeviri bağlamı 4096; cümle sonu eşiği 800 ms
+- bu çağrının süresi: 254 sn (atlanan yapılandırmalar dahil)
+
+## Yazıya dökme WER
+
+| yapılandırma | durum | AMI | GigaSpeech | ortalama | yayımlanmış AMI | ±2 içinde |
+|---|---|---|---|---|---|---|
+| A0-gpu-offline | skipped | 8.42 | 6.91 | 7.668 | 11.39 | HAYIR (D10: önce normalleştirici) |
+| A1-gpu-160ms-eou800 | skipped | 8.95 | 6.38 | 7.665 | - | - |
+| A1-gpu-560ms-eou800 | skipped | 8.95 | 6.91 | 7.931 | - | - |
+| A1-gpu-1120ms-eou800 | done | 10.00 | 6.91 | 8.457 | 11.73 | evet |
+| A2-gpu-160ms-eou800 | done | 11.05 | 11.70 | 11.377 | - | - |
+| A2-gpu-560ms-eou800 | done | 11.58 | 9.57 | 10.577 | - | - |
+| A2-gpu-1120ms-eou800 | done | 11.58 | 9.57 | 10.577 | - | - |
+| A1-cpu-560ms-eou800 | done | 8.95 | 6.91 | 7.931 | - | - |
+| A1-cpu-1120ms-eou800 | done | 10.00 | 7.98 | 8.989 | 11.73 | evet |
+
+Sıra sınaması (D7, beklenen: WER 160 ≥ 560 ≥ 1120 ms):
+- A1 GPU: [7.665, 7.931, 8.457] → SIRA TERS: ölçüm şüpheli (KART)
+- A2 GPU: [11.377, 10.577, 10.577] → beklenen sırada
+
+## Çeviri chrF++
+
+| model | durum | chrF++ | alan bazında | bağlam | M3 biçimi | cihaz | boş çıktı |
+|---|---|---|---|---|---|---|---|
+| M1q8 | done | 45.868 | {"literary": 42.819, "news": 61.052, "social": 40.461, "speech": 67.544} | 4096 | - | gpu | 0 |
+| M1q4 | done | 46.671 | {"literary": 42.667, "news": 61.052, "social": 43.974, "speech": 69.824} | 4096 | - | gpu | 0 |
+| M2 | done | 46.01 | {"literary": 45.364, "news": 48.001, "social": 42.426, "speech": 54.294} | 4096 | - | gpu | 0 |
+| M3 | done | 45.088 | {"literary": 41.468, "news": 44.082, "social": 44.419, "speech": 66.291} | 4096 | jinja | gpu | 0 |
+| M4 | done | 41.933 | {"literary": 41.664, "news": 66.182, "social": 38.335, "speech": 44.421} | - | - | cpu | 0 |
+
+## Belirlenimcilik
+
+- C:\Users\Selim\Desktop\canli-ceviri\out\stageK\Ksmall\asr\det-A1-gpu-160ms-a vs C:\Users\Selim\Desktop\canli-ceviri\out\stageK\Ksmall\asr\det-A1-gpu-160ms-b: hypothesis lines differing: 0 of 28 | DETERMINISTIC
+- C:\Users\Selim\Desktop\canli-ceviri\out\stageK\Ksmall\mt\det-M1q4-a vs C:\Users\Selim\Desktop\canli-ceviri\out\stageK\Ksmall\mt\det-M1q4-b: hypothesis lines differing: 0 of 20 | DETERMINISTIC
+```
+
+### 2026-11-14 11:12:01 +0300 - D2/D8 testleri: stage_common bellek korumasi ve kaldigi yerden surme
+
+- komut: `.\.venv\Scripts\python.exe -m pytest tests/test_stage_common.py -v -p no:cacheprovider`
+- cikis kodu: 0 - sure: 1.2 sn - tam cikti: `out/logs/20261114-111202-D2-D8-testleri-stage-common-bellek-korumasi-ve-kal.txt`
+- cikti (son 8 satir, 4 satir atlandi):
+```
+collecting ... collected 4 items
+
+tests/test_stage_common.py::test_wait_for_ram_gives_up_after_max_wait PASSED [ 25%]
+tests/test_stage_common.py::test_low_memory_records_bellek_yok_and_runs_nothing PASSED [ 50%]
+tests/test_stage_common.py::test_finished_config_with_same_params_is_skipped PASSED [ 75%]
+tests/test_stage_common.py::test_changed_params_rerun PASSED             [100%]
+
+============================== 4 passed in 0.22s ==============================
+```
+
+### 2026-11-14 11:12:03 +0300 - D9: kor degerlendirme sorulari, kucuk ornek (Asama K kucuk ciktilari + A1 560 GigaSpeech dokumu)
+
+- komut: `.\.venv\Scripts\python.exe bench/make_blind_set.py --stage-k out/stageK/Ksmall --asr-config A1-gpu-560ms-eou800 --out out/blind/Ksmall`
+- cikis kodu: 0 - sure: 143.0 sn - tam cikti: `out/logs/20261114-111426-D9-kor-degerlendirme-sorulari-kucuk-ornek-Asama-K-.txt`
+- cikti (son 8 satir):
+```
+text pool 9 rows (speech/social, <= 25 words, in all candidates' outputs); taking 9
+asr pool 10 GigaSpeech lines (non-empty, <= 25 words); taking 10
+[11:12:28] asr-lines/M1q8: done in 25 s (free RAM before 2.75 GB)
+[11:13:28] asr-lines/M2: done in 30 s (free RAM before 2.06 GB)
+[11:14:08] asr-lines/M3: done in 40 s (free RAM before 3.65 GB)
+[11:14:26] asr-lines/M4: done in 18 s (free RAM before 4.25 GB)
+questions: 19 (9 metin + 10 döküm); identical translations merged: 2
+wrote C:\Users\Selim\Desktop\canli-ceviri\out\blind\Ksmall\questions.json and C:\Users\Selim\Desktop\canli-ceviri\out\blind\Ksmall\key.json (the window never reads key.json)
+```
+
+### 2026-11-14 11:15:02 +0300 - D9 kaniti: pencere 3 soruluk programatik deneme (cevaplar out/blind-demo, yaris klasoru disinda)
+
+- komut: `.\.venv\Scripts\python.exe bench/blind_eval.py out/blind/Ksmall/questions.json --answers out/blind-demo/answers.json --selftest-shots out/blind-demo/shots1`
+- cikis kodu: 0 - sure: 3.6 sn - tam cikti: `out/logs/20261114-111506-D9-kaniti-pencere-3-soruluk-programatik-deneme-cev.txt`
+- cikti (son 4 satir):
+```
+saved C:\Users\Selim\Desktop\canli-ceviri\out\blind-demo\shots1\soru1.png
+saved C:\Users\Selim\Desktop\canli-ceviri\out\blind-demo\shots1\soru2.png
+saved C:\Users\Selim\Desktop\canli-ceviri\out\blind-demo\shots1\soru3.png
+saved C:\Users\Selim\Desktop\canli-ceviri\out\blind-demo\shots1\sonra.png
+```
+
+### 2026-11-14 11:15:17 +0300 - D9 kaniti: pencere yeniden acilinca kaldigi yerden (soru 4) suruyor mu
+
+- komut: `.\.venv\Scripts\python.exe bench/blind_eval.py out/blind/Ksmall/questions.json --answers out/blind-demo/answers.json --selftest-shots out/blind-demo/shots2`
+- cikis kodu: 0 - sure: 2.8 sn - tam cikti: `out/logs/20261114-111520-D9-kaniti-pencere-yeniden-acilinca-kaldigi-yerden-.txt`
+- cikti (son 4 satir):
+```
+saved C:\Users\Selim\Desktop\canli-ceviri\out\blind-demo\shots2\soru1.png
+saved C:\Users\Selim\Desktop\canli-ceviri\out\blind-demo\shots2\soru2.png
+saved C:\Users\Selim\Desktop\canli-ceviri\out\blind-demo\shots2\soru3.png
+saved C:\Users\Selim\Desktop\canli-ceviri\out\blind-demo\shots2\sonra.png
+```
+
+### 2026-11-14 11:15:20 +0300 - D9 kaniti: sayim betigi (deneme cevaplari)
+
+- komut: `.\.venv\Scripts\python.exe bench/count_blind.py out/blind/Ksmall --answers out/blind-demo/answers.json`
+- cikis kodu: 0 - sure: 0.2 sn - tam cikti: `out/logs/20261114-111520-D9-kaniti-sayim-betigi-deneme-cevaplari.txt`
+- cikti (son 8 satir):
+```
+cevaplanan soru: 6 / 19
+
+| model | en iyi | kabul edilemez | en iyi (döküm) | en iyi (metin) |
+|---|---|---|---|---|
+| M1q8 | 0 | 1 | 0 | 0 |
+| M2 | 3 | 0 | 2 | 1 |
+| M3 | 1 | 1 | 1 | 0 |
+| M4 | 2 | 0 | 1 | 1 |
+```
+
+### 2026-11-14 11:15:48 +0300 - D9 testleri: etiket gizliligi ve birlestirme
+
+- komut: `.\.venv\Scripts\python.exe -m pytest tests/test_blind.py -v -p no:cacheprovider`
+- cikis kodu: 0 - sure: 0.8 sn - tam cikti: `out/logs/20261114-111549-D9-testleri-etiket-gizliligi-ve-birlestirme.txt`
+- cikti (son 8 satir, 3 satir atlandi):
+```
+plugins: anyio-4.16.0
+collecting ... collected 3 items
+
+tests/test_blind.py::test_questions_file_has_no_labels[bdir0] PASSED     [ 33%]
+tests/test_blind.py::test_key_covers_each_candidate_once_and_merges_identical[bdir0] PASSED [ 66%]
+tests/test_blind.py::test_window_never_opens_key PASSED                  [100%]
+
+============================== 3 passed in 0.03s ==============================
+```
+
+### 2026-11-14 11:15:58 +0300 - Asama S kucuk ornek oncesi bos RAM
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py --procs`
+- cikis kodu: 0 - sure: 0.3 sn - tam cikti: `out/logs/20261114-111559-Asama-S-kucuk-ornek-oncesi-bos-RAM.txt`
+- cikti (son 4 satir):
+```
+disk_free_gb=12.23
+ram_free_gb=2.72 ram_total_gb=16.98
+gpu_used_mib=2918
+server_procs=0 
+```
+
+### 2026-11-14 11:15:59 +0300 - Asama S komutu, kucuk ornek kaniti (A1 560 GPU/CPU x esik 800/400 x 2 tekrar; M1q4+M4 sure; A1 560 GPU+M1q4 ve A1 560 CPU+M4 uctan uca 60 sn)
+
+- komut: `.\.venv\Scripts\python.exe bench/run_stage_s.py --tag Ssmall --asr-models A1 --chunks 560 --devices gpu,cpu --latency-n 2 --repeats 2 --mt-models M1q4,M4 --mt-manifest testdata/small/mt_race20.jsonl --pairs A1:560:gpu+M1q4,A1:560:cpu+M4 --e2e-manifest testdata/small/asr_manifest.jsonl --e2e-seconds 60`
+- cikis kodu: 0 - sure: 1238.5 sn - tam cikti: `out/logs/20261114-113637-Asama-S-komutu-kucuk-ornek-kaniti-A1-560-GPU-CPU-x.txt`
+- cikti (son 40 satir, 13 satir atlandi):
+```
+[11:27:13] e2e/A1-gpu-560ms-eou800+M1q4-rep2: done in 99 s (free RAM before 3.38 GB)
+[11:28:51] e2e/A1-gpu-560ms-eou400+M1q4-rep1: done in 97 s (free RAM before 3.49 GB)
+[11:30:29] e2e/A1-gpu-560ms-eou400+M1q4-rep2: done in 98 s (free RAM before 3.56 GB)
+[11:32:01] e2e/A1-cpu-560ms-eou800+M4-rep1: done in 93 s (free RAM before 3.73 GB)
+[11:33:33] e2e/A1-cpu-560ms-eou800+M4-rep2: done in 92 s (free RAM before 3.77 GB)
+[11:35:05] e2e/A1-cpu-560ms-eou400+M4-rep1: done in 92 s (free RAM before 4.35 GB)
+[11:36:37] e2e/A1-cpu-560ms-eou400+M4-rep2: done in 92 s (free RAM before 4.10 GB)
+# Sonuç — Aşama S (süre ve bellek), Ssmall
+
+`bench/run_stage_s.py` yazar; elle düzenlenmez.
+
+- tekrar: 2; değerler: tekrarların ortancası [en küçük-en büyük]
+- ekran kartı farkı kart toplamıdır, gürültü tabanı ~±250 MiB (G3)
+
+## Yazıya dökme gecikmesi ve bellek
+
+| yapılandırma | cümle sonu eşiği ms | kesin metin ortanca s | kesin metin p90 s | taslak ortanca s | taslak p90 s | GPU farkı MiB | tepe çalışma kümesi MB | durum |
+|---|---|---|---|---|---|---|---|---|
+| A1-gpu-560ms | 800 | 0.750 [0.750-0.750] | 1.037 [1.037-1.037] | 1.087 [1.087-1.087] | 1.089 [1.088-1.089] | 1250 [984-1515] | 647 [641-653] | done |
+| A1-gpu-560ms | 400 | 0.199 [0.190-0.208] | 0.477 [0.476-0.478] | 1.087 [1.086-1.089] | 1.089 [1.087-1.090] | 1671 [1587-1755] | 650 [648-653] | done |
+| A1-cpu-560ms | 800 | 0.869 [0.839-0.898] | 1.152 [1.143-1.162] | 1.192 [1.183-1.200] | 1.228 [1.224-1.231] | 22 [-223-267] | 951 [951-951] | done |
+| A1-cpu-560ms | 400 | 0.326 [0.315-0.336] | 0.575 [0.574-0.575] | 1.210 [1.188-1.231] | 1.221 [1.192-1.250] | 168 [46-291] | 951 [951-951] | done |
+
+## Çeviri süresi (≤ 25 kelimelik satırlar, bağlam 1024)
+
+| model | cihaz | cümle başına ortanca s | p90 s | GPU farkı MiB | tepe çalışma kümesi MB | durum |
+|---|---|---|---|---|---|---|
+| M1q4 | gpu | 0.226 [0.225-0.227] | 0.725 [0.707-0.743] | 1210 [1139-1282] | 1761 [1759-1764] | done |
+| M4 | cpu | 1.127 [1.041-1.214] | 4.575 [4.387-4.763] | 198 [111-286] | 2569 [2569-2570] | done |
+
+## Uçtan uca
+
+| çift | eşik ms | uçtan uca ortanca s | p90 s | taslak ortanca s | yazıya dökme payı s | çeviri payı s | GPU farkı MiB | video bütçesi (3500) | oyun bütçesi (1500) | kesin metinsiz cümle | durum |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| A1:560:gpu+M1q4 | 800 | 0.786 [0.782-0.789] | 1.401 [1.384-1.417] | 0.825 [0.824-0.826] | 0.612 [0.611-0.613] | 0.167 [0.162-0.171] | 2752 [2592-2912] | geçti | aştı | 1 [1-1] | done |
+| A1:560:gpu+M1q4 | 400 | 0.340 [0.335-0.345] | 0.714 [0.705-0.722] | 0.825 [0.825-0.825] | 0.151 [0.151-0.152] | 0.087 [0.084-0.090] | 2472 [2462-2482] | geçti | aştı | 1 [1-1] | done |
+| A1:560:cpu+M4 | 800 | 1.494 [1.457-1.530] | 2.177 [2.140-2.214] | 1.002 [0.908-1.097] | 0.693 [0.692-0.694] | 0.868 [0.854-0.882] | 4 [0-7] | geçti | geçti | 1 [1-1] | done |
+| A1:560:cpu+M4 | 400 | 0.837 [0.804-0.870] | 1.200 [1.167-1.234] | 0.909 [0.908-0.910] | 0.236 [0.232-0.241] | 0.381 [0.377-0.385] | 0 [0-0] | geçti | geçti | 1 [1-1] | done |
+
+Bu çağrının süresi: 1238 sn (atlanan yapılandırmalar dahil).
+```
+
+### 2026-11-14 11:37:04 +0300 - Asama K / S sure tahmini (kucuk ornekten olcekleme)
+
+- komut: `.\.venv\Scripts\python.exe bench/estimate_stages.py --k out/stageK/Ksmall --s out/stageS/Ssmall`
+- cikis kodu: 0 - sure: 0.4 sn - tam cikti: `out/logs/20261114-113705-Asama-K-S-sure-tahmini-kucuk-ornekten-olcekleme.txt`
+- cikti (son 19 satir):
+```
+K asr A0-gpu-offline: 0.7 min
+K asr A1-cpu-1120ms-eou800: 13.3 min
+K asr A1-cpu-560ms-eou800: 13.8 min
+K asr A1-gpu-1120ms-eou800: 1.3 min
+K asr A1-gpu-160ms-eou800: 2.8 min
+K asr A1-gpu-560ms-eou800: 1.5 min
+K asr A2-gpu-1120ms-eou800: 1.5 min
+K asr A2-gpu-160ms-eou800: 3.0 min
+K asr A2-gpu-560ms-eou800: 1.7 min
+K mt M1q4: 3.1 min (median 0.19 s/sentence on 20 race rows)
+K mt M1q8: 4.6 min (median 0.2884 s/sentence on 20 race rows)
+K mt M2: 6.1 min (median 0.3865 s/sentence on 20 race rows)
+K mt M3: 6.0 min (median 0.3848 s/sentence on 20 race rows)
+K mt M4: 13.3 min (median 0.8745 s/sentence on 20 race rows)
+STAGE K tahmin: 1.21 h
+S asr: 12 configs x 3 repeats x 5.3 min = 3.20 h
+S mt (5 models, scaled from 2 measured): 21.3 min
+S e2e (2 pairs x 2 thresholds x 3): 1.32 h
+STAGE S tahmin: 4.87 h
+```
+
+### 2026-11-14 11:38:10 +0300 - Son: pytest tum testler
+
+- komut: `.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider`
+- cikis kodu: 0 - sure: 7.9 sn - tam cikti: `out/logs/20261114-113818-Son-pytest-tum-testler.txt`
+- cikti (son 2 satir):
+```
+.......................                                                  [100%]
+23 passed in 7.02s
+```
+
+### 2026-11-14 11:38:19 +0300 - Son: indirme sha256 dogrulamasi
+
+- komut: `.\.venv\Scripts\python.exe bench/verify_downloads.py`
+- cikis kodu: 0 - sure: 17.6 sn - tam cikti: `out/logs/20261114-113836-Son-indirme-sha256-dogrulamasi.txt`
+- cikti (son 4 satir, 12 satir atlandi):
+```
+OK  models/mt/nllb-200-distilled-1.3B-ct2-int8/shared_vocabulary.json bytes=5921176 sha256=af53bfd0e6f726209e7325e45b87ab3b14e5856f7d42d7b9be91de3287c45267
+OK  models/mt/nllb-200-distilled-1.3B-ct2-int8/model.bin bytes=1377755738 sha256=89dc4b9eb7f4dcd3ff36023c9b1c55fcecb47ddc0df97ab31b068ef9cf194940
+OK  models/mt/nllb-200-distilled-1.3B-ct2-int8/sentencepiece.bpe.model bytes=4852054 sha256=14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a
+files checked: 15, problems: 0
+```
+
+### 2026-11-14 11:38:36 +0300 - Son: requirements.txt ctranslate2 sabit mi
+
+- komut: `grep -n ctranslate2 requirements.txt`
+- cikis kodu: 0 - sure: 0.0 sn - tam cikti: `out/logs/20261114-113836-Son-requirements-txt-ctranslate2-sabit-mi.txt`
+- cikti (son 1 satir):
+```
+7:ctranslate2==4.9.0
+```
+
+### 2026-11-14 11:38:37 +0300 - Son: kural taramasi (Any / TODO)
+
+- komut: `grep -rnE \bAny\b|TODO bench tests --include=*.py`
+- cikis kodu: 1 - sure: 0.1 sn - tam cikti: `out/logs/20261114-113837-Son-kural-taramasi-Any-TODO.txt`
+
+### 2026-11-14 11:38:43 +0300 - Temizlik (gorev 2 sonu): sunucu sureci, disk, RAM, GPU
+
+- komut: `.\.venv\Scripts\python.exe bench/sysstat.py --procs`
+- cikis kodu: 0 - sure: 0.3 sn - tam cikti: `out/logs/20261114-113844-Temizlik-gorev-2-sonu-sunucu-sureci-disk-RAM-GPU.txt`
+- cikti (son 4 satir):
+```
+disk_free_gb=17.20
+ram_free_gb=4.37 ram_total_gb=16.98
+gpu_used_mib=2505
+server_procs=0 
+```
+
+### Gözlemler ve kuşkular — görev 2 (KART sürüm 2), numaralandırma sürüyor
+
+24. **M3 istem biçimi seçimi küçük farkla verildi** (`m3-istem-secimi.md`): jinja 48,18 · readme 46,83 · tokcfg 44,43 chrF++, 60 satırda. jinja ile readme arasındaki 1,35 puan 60 satırlık örneklemde gürültü olabilir; kural (D2) "en yüksek" dediği için jinja seçildi. Bu, şimdiye kadar kullanılan GGUF gömülü biçimden (tokcfg, en düşük) farklıdır: 14 Kas'taki M3 duman testi ve küçük örnek sayıları eski biçimle alınmıştı.
+25. **NLLB (M4) paragrafı kesiyor**: duman testinde çok cümleli girdinin yalnız ilk 1-4 cümlesini çevirdi (GUNLUK "D1: M4 duman testi"). Cümle düzeyinde eğitilmiş model; WMT24++'ın paragraf bölütlerinde (konuşma/edebî alan) chrF++'ı bu yüzden düşük çıkacak. Uygulamadaki kısa altyazı satırında sorun daha az. Bölütleri cümleye bölüp çevirmek KART'ta yok; ana oturum karar vermeli (yoksa M4 chrF++'ı haksız düşük okunur).
+26. **Süre kümesinde (time100) konuşma alanı yok**: ≤ 25 kelime şartını sağlayan konuşma satırı çıkmadı (social 77, literary 21, news 2). Kör değerlendirmenin metin sorularında da (speech + social, ≤ 25 kelime) havuz büyük olasılıkla neredeyse yalnız sosyal medya satırlarından oluşacak; tam havuz sayısı `make_blind_set.py` çıktısında görünecek. "Konuşma alanı bizim işe en yakın" varsayımı bu iki kümede temsil edilmiyor.
+27. **Kör testte birebir aynılık katı**: "Ah, dinleniyordum." ile "Ah, dinleniyordum" (yalnız nokta farkı) ayrı seçenek kalıyor (D9 "birebir aynı" diyor; öyle uyguladım). Böyle çiftler oyları böler ve Selim için iki seçeneğin aynı kaynaktan geldiğini sezdirebilir. Noktalama/büyük-küçük harf farkını birleştirmek isteniyorsa kural değişmeli.
+28. **Küçük örnekte kör test 19 soru** (9 metin + 10 döküm), çünkü 20 satırlık küçük çeviri kümesinde koşulu sağlayan 9 satır vardı. Tam koşuda 900 satırdan 20 metin sorusu bulunacağını sayarak doğrulamadım; havuz sayısı betik çıktısında yazılı.
+29. **Cümle sonu eşiği 400 ms gecikmeyi çok düşürüyor** (küçük örnek, A1 560 GPU: kesin metin ortancası 0,75 → 0,20 sn; uçtan uca 0,79 → 0,34 sn). Ama Aşama K'nin WER'i yalnız 800 ms ile ölçülüyor; 400 ms'de cümleler daha sık bölünür, bu hem WER'i hem çeviri kalitesini (yarım cümle çevirisi) değiştirebilir. İki aşamalı düzen bu etkileşimi ölçmüyor: eşik seçilecekse WER ve çeviri kalitesi 400 ms'de de bakılmalı.
+30. **Taslak gecikmesi kesin metinden büyük görünüyor** (A1 560 GPU: taslak 1,09 sn, kesin 0,75 sn). Çelişki değil: taslak cümle BAŞINDAN, kesin metin cümle SONUNDAN ölçülüyor (D6 tanımı). Tabloda yan yana durunca yanlış okunabilir.
+31. **Uçtan uca küçük örnekteki 2/26 eksik cümlenin nedeni** (GUNLUK "D6: ... kesin metin almayan cümleler"): ikisi de AMI'den tek kelimelik kısa bölüt. "Oh." (0,93 sn): hızlı beslemede de boş döküm, yani modelin dolgu kelimesini atması; hat hatası değil. "Certainly." (0,54 sn): tek tek beslemede doğru dökülüyor, sürekli akışta kayboluyor; sonraki kesin metin "ty Bob" ile başlıyor, yani kelimenin sonu bir sonraki cümleye kaymış görünüyor. Bu sürekli akış + cümle sonu eşiği etkileşimi; kısa, cümle başı/sonu yakın bölütlerde gerçek kullanımda da olur. Yeni 60 sn'lik küçük örnekte de her çiftte 1 cümle kesin metin almadı.
+32. **Aşama S'de taslak ve kesin metin cümle başına ayrı oturumla ölçülüyor** (G7c sürüyor); uçtan uca ölçüm sürekli akış. Aşama S'nin yazıya dökme sayıları uçtan uca sayılarıyla doğrudan toplanamaz.
+33. **Görev 1'de verilen MT duman/küçük örnek süreleri bağlam 4096 iledir**; Aşama S bağlam 1024 kullanıyor. Eski sayılarla karıştırılmamalı.
+34. **`verify_downloads.py` düzeltmesi**: yayımcının sha256 vermediği küçük dosyalarda (NLLB config.json, shared_vocabulary.json; LFS değil) karşılaştırma yalnız kayıtlı değerle yapılır. 15/15 dosya geçti.
+35. **ctranslate2 kurulu tekerlek CUDA'lı**: M4 kodu `device="cpu"` sabit; ölçülen GPU farkı 5 MiB (duman), 0-286 MiB (Aşama S küçük örnek) — hepsi ±250 MiB gürültü içinde ya da sınırında. "GPU kullanmıyor" demek için bu ölçüm zayıf bir tanıktır; daha güçlü tanık `ctranslate2` süreç belleğinin nvidia-smi süreç listesinde görünmemesi olurdu (WDDM bunu göstermiyor).

@@ -1,0 +1,11 @@
+{
+  "selected": "jinja",
+  "decided": "2026-11-14T11:05:27+03:00",
+  "slice": "testdata/mt/tune60.jsonl",
+  "chrf_pp": {
+    "readme": 46.83,
+    "tokcfg": 44.434,
+    "jinja": 48.182
+  },
+  "rule": "KART v2 D2: highest chrF++ on the tuning slice"
+}

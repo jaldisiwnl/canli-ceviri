@@ -39,7 +39,7 @@ def main() -> int:
                 failures += 1
                 print(f"[{name}] FAILED exit={p.returncode}\n{out[-2500:]}\n")
                 continue
-            sub = "offline" if m == "A0" else "160ms"
+            sub = "offline" if m == "A0" else "160ms-eou800"
             hyp = read_jsonl(OUT / "asr" / "smoke" / f"{m}-{d}-{sub}" / "hyps.jsonl")[0]["hyp"]
             summ = json.loads((OUT / "asr" / "smoke" / f"{m}-{d}-{sub}" / "summary.json").read_text(encoding="utf-8"))
             w = summ["wer"]["gigaspeech"]

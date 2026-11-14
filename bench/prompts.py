@@ -88,3 +88,33 @@ def messages_for(model: str, source: str) -> list[dict[str, object]]:
     if model == "M3":
         return [{"role": "system", "content": "en-tr"}, {"role": "user", "content": source}]
     raise ValueError(f"no chat prompt for {model}")
+
+
+# --- KART v2 D2: M3 has three official prompt formats; one is chosen on the tuning slice ---
+TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+M3_FORMATS = ("readme", "tokcfg", "jinja")  # files written by fetch_riva_templates.py
+M3_SELECTION = Path(__file__).resolve().parent.parent / "docs" / "faz1" / "m3-istem-secimi.json"
+
+
+def selected_m3_format() -> str:
+    """The M3 format chosen on the tuning slice (written by bench/tune_m3.py)."""
+    import json  # noqa: PLC0415
+
+    if not M3_SELECTION.exists():
+        raise SystemExit(f"{M3_SELECTION.name} missing: run bench/tune_m3.py first (KART v2 D2)")
+    fmt = str(json.loads(M3_SELECTION.read_text(encoding="utf-8"))["selected"])
+    if fmt not in M3_FORMATS:
+        raise SystemExit(f"bad M3 format in {M3_SELECTION.name}: {fmt}")
+    return fmt
+
+
+def template_for(model: str, gguf_path: Path, m3_format: str = "selected") -> TemplateInfo:
+    """GGUF-embedded template, except M3 whose template is one of its three official ones."""
+    info = read_template(gguf_path)
+    if model != "M3":
+        return info
+    fmt = selected_m3_format() if m3_format == "selected" else m3_format
+    if fmt not in M3_FORMATS:
+        raise SystemExit(f"unknown M3 format {fmt}")
+    text = (TEMPLATES_DIR / f"riva_{fmt}.jinja").read_bytes().decode("utf-8")
+    return TemplateInfo(text, info.bos_text, info.eos_text)

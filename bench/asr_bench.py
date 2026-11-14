@@ -72,6 +72,7 @@ class LatencyRow:
     forced_commit: bool
     finals: int
     hyp: str
+    draft_s: float | None  # KART v2 D6a: audio start -> first partial text
 
 
 def load_manifest(p: Path) -> list[Utt]:
@@ -86,9 +87,12 @@ def read_pcm(u: Utt) -> np.ndarray:
     return pcm
 
 
-async def ws_session(pcm: np.ndarray, language: str | None, realtime: bool) -> tuple[list[tuple[float, str]], float, bool]:
-    """Stream one utterance. Returns ([(arrival_s, transcript)], speech_end_s, forced_commit), times relative to t0."""
+async def ws_session(pcm: np.ndarray, language: str | None,
+                     realtime: bool) -> tuple[list[tuple[float, str]], float, bool, float | None]:
+    """Stream one utterance. Returns ([(arrival_s, transcript)], speech_end_s, forced_commit, first_partial_s),
+    times relative to t0 (= audio start). first_partial_s: first non-empty partial (KART v2 D6a draft latency)."""
     finals: list[tuple[float, str]] = []
+    first_partial: list[float] = []
     speech_end = len(pcm) / SR
     step = int(PIECE_S * SR)
     async with websockets.connect(f"ws://127.0.0.1:{PORT}/v1/audio/transcriptions/realtime", max_size=None) as ws:
@@ -104,8 +108,13 @@ async def ws_session(pcm: np.ndarray, language: str | None, realtime: bool) -> t
             async for msg in ws:
                 ev = json.loads(msg)
                 typ = ev.get("type")
-                if typ == "conversation.item.input_audio_transcription.completed":
+                if typ == "conversation.item.input_audio_transcription.delta":
+                    if not first_partial and str(ev.get("delta", "")).strip():
+                        first_partial.append(time.perf_counter() - t0)
+                elif typ == "conversation.item.input_audio_transcription.completed":
                     t = time.perf_counter() - t0
+                    if not first_partial and str(ev.get("transcript", "")).strip():
+                        first_partial.append(t)  # a final with no earlier partial is the first text shown
                     txt = str(ev.get("transcript", ""))
                     finals.append((t, txt))
                     if txt.strip() and t >= speech_end:
@@ -138,13 +147,13 @@ async def ws_session(pcm: np.ndarray, language: str | None, realtime: bool) -> t
         await ws.send(json.dumps({"type": "input_audio_buffer.commit"}))
         await asyncio.wait_for(committed.wait(), timeout=120)
         await task
-    return finals, speech_end, forced
+    return finals, speech_end, forced, (first_partial[0] if first_partial else None)
 
 
 def run_streaming_wer(utts: list[Utt], language: str | None) -> list[str]:
     hyps = []
     for u in utts:
-        finals, _, _ = asyncio.run(ws_session(read_pcm(u), language, realtime=False))
+        finals, _, _, _ = asyncio.run(ws_session(read_pcm(u), language, realtime=False))
         hyps.append(" ".join(t for _, t in finals if t.strip()))
     return hyps
 
@@ -172,12 +181,13 @@ def latency_subset(utts: list[Utt], n: int) -> list[Utt]:
 def run_streaming_latency(utts: list[Utt], language: str | None) -> list[LatencyRow]:
     rows = []
     for u in utts:
-        finals, end, forced = asyncio.run(ws_session(read_pcm(u), language, realtime=True))
+        finals, end, forced, first = asyncio.run(ws_session(read_pcm(u), language, realtime=True))
         texty = [t for t, txt in finals if txt.strip()]
         if not texty:
             continue  # nothing recognized: no latency defined
         hyp = " ".join(txt for _, txt in finals if txt.strip())
-        rows.append(LatencyRow(u.id, u.set, round(texty[-1] - end, 4), forced, len(finals), hyp))
+        rows.append(LatencyRow(u.id, u.set, round(texty[-1] - end, 4), forced, len(finals), hyp,
+                               round(first, 4) if first is not None else None))
     return rows
 
 
@@ -200,6 +210,8 @@ def main() -> int:
     ap.add_argument("--latency-n", type=int, default=30, help="utterances per set for the real-time pass (0 = skip)")
     ap.add_argument("--skip-wer", action="store_true")
     ap.add_argument("--tag", default="run")
+    ap.add_argument("--eou-ms", type=int, default=800, help="end-of-utterance threshold (KART v2 D6b; NeMo default 800)")
+    ap.add_argument("--name", default="", help="output sub-folder (default derived from the config)")
     args = ap.parse_args()
 
     cand = CANDIDATES[args.model]
@@ -208,7 +220,8 @@ def main() -> int:
     exe = NEMO_CUDA if args.device == "gpu" else NEMO_CPU
     model_path = MODELS / "asr" / str(cand["file"])
     chunk = args.chunk_ms if streaming else 0
-    name = f"{args.model}-{args.device}-{chunk}ms" if streaming else f"{args.model}-{args.device}-offline"
+    name = args.name or (f"{args.model}-{args.device}-{chunk}ms-eou{args.eou_ms}" if streaming
+                         else f"{args.model}-{args.device}-offline")
     out_dir = OUT / "asr" / args.tag / name
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -216,7 +229,7 @@ def main() -> int:
            "--device", "cuda:0" if args.device == "gpu" else "cpu"]
     if streaming:
         cmd += ["--asr.streaming.rnnt_right_context", str(CHUNK_TO_RC[args.chunk_ms]),
-                "--asr.endpointing.enable=true"]
+                "--asr.endpointing.enable=true", "--asr.endpointing.stop_history_eou_ms", str(args.eou_ms)]
     utts = load_manifest(ROOT / args.manifest)
     baseline = gpu_baseline_mib()
     srv = Server("nemo-speech", cmd, f"http://127.0.0.1:{PORT}/ready", log_path=out_dir / "server.log")
@@ -224,7 +237,8 @@ def main() -> int:
     sampler = MemSampler([srv.pid], baseline)
     sampler.start()
     summary: dict[str, object] = {"config": name, "model_file": model_path.name, "device": args.device,
-                                  "chunk_ms": chunk, "manifest": args.manifest, "server_cmd": " ".join(cmd),
+                                  "chunk_ms": chunk, "eou_ms": args.eou_ms if streaming else None,
+                                  "manifest": args.manifest, "server_cmd": " ".join(cmd),
                                   "load_seconds": round(srv.load_seconds, 2),
                                   "started": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
     try:
@@ -262,6 +276,9 @@ def main() -> int:
                 vals = [r.latency_s for r in lat]
                 summary["latency_rows"] = len(lat)
                 summary["latency_forced_commits"] = sum(1 for r in lat if r.forced_commit)
+                drafts = [r.draft_s for r in lat if r.draft_s is not None]
+                summary["draft_median_s"] = round(statistics.median(drafts), 3) if drafts else None
+                summary["draft_p90_s"] = round(pct(drafts, 0.9), 3) if drafts else None
                 write_jsonl(out_dir / "latency.jsonl", [asdict(r) for r in lat])
                 if hyp_rows:
                     # instrument check: real-time feeding must give the same text as the fast WER pass

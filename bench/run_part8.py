@@ -44,7 +44,7 @@ def main() -> int:
     for pair in args.pairs.split(","):
         asr_part, mt = pair.split("+")
         asr, chunk, dev = asr_part.split(":")
-        name = f"{asr}-{dev}-{chunk}ms+{mt}"
+        name = f"{asr}-{dev}-{chunk}ms-eou800+{mt}"
         reps: list[dict[str, object]] = []
         errs: list[str] = []
         for r in range(args.repeats):

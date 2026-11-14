@@ -10,6 +10,11 @@ Per utterance: latency = time its last Turkish line is ready - moment its audio
 ended. A final is assigned to the utterance whose [start, end + gap) window holds the
 final's last word end time (word timestamps from the server, 80 ms grid).
 
+KART v2: llama-server context 1024 (D3); end-of-utterance threshold --eou-ms (D6b,
+default 800 = NeMo default); draft latency per utterance = first non-empty partial
+transcript arriving in [utterance start, next utterance start) - utterance start (D6a);
+utterances that never get a final are counted and listed (D6).
+
 Usage:
   python bench/e2e_bench.py --asr A1 --chunk-ms 560 --mt M1q8 \
       --manifest testdata/small/asr_manifest.jsonl --seconds 120 --tag small
@@ -20,6 +25,7 @@ import argparse
 import asyncio
 import datetime as dt
 import json
+import os
 import random
 import statistics
 import sys
@@ -37,7 +43,7 @@ from asr_bench import PORT as ASR_PORT
 from common import (LLAMA_SERVER, MODELS, NEMO_CPU, NEMO_CUDA, OUT, ROOT, SEED, ensure_all_manifest, utf8_stdout,
                     write_jsonl, write_text)
 from mt_bench import CANDIDATES as MT_CANDIDATES
-from mt_bench import CTX, LlamaTranslator
+from mt_bench import CTX_TIME, LlamaTranslator, NllbTranslator
 from mt_bench import PORT as MT_PORT
 from servers import MemSampler, Server, gpu_baseline_mib
 
@@ -60,18 +66,20 @@ def main() -> int:
     ap.add_argument("--asr", choices=sorted(ASR_CANDIDATES), required=True)
     ap.add_argument("--chunk-ms", type=int, default=560, choices=sorted(CHUNK_TO_RC))
     ap.add_argument("--asr-device", choices=["gpu", "cpu"], default="gpu")
-    ap.add_argument("--mt", choices=[k for k in MT_CANDIDATES if k != "M4"], required=True)
+    ap.add_argument("--mt", choices=sorted(MT_CANDIDATES), required=True)
     ap.add_argument("--manifest", default="testdata/asr/all_manifest.jsonl")
     ap.add_argument("--seconds", type=float, default=300.0, help="speech to stream (KART: 5 min)")
     ap.add_argument("--gap-s", type=float, default=1.2, help="silence between utterances (> 0.8 s endpointing)")
     ap.add_argument("--tag", default="run")
+    ap.add_argument("--eou-ms", type=int, default=800, help="end-of-utterance silence threshold (KART v2 D6b)")
+    ap.add_argument("--ctx", type=int, default=CTX_TIME, help="llama-server context (KART v2 D3: 1024)")
     args = ap.parse_args()
 
     cand = ASR_CANDIDATES[args.asr]
     if not cand["streaming"]:
         raise SystemExit("end-to-end needs a streaming ASR model (A1 or A2)")
     language = cand["language"] if isinstance(cand["language"], str) else None
-    name = f"{args.asr}-{args.asr_device}-{args.chunk_ms}ms+{args.mt}"
+    name = f"{args.asr}-{args.asr_device}-{args.chunk_ms}ms-eou{args.eou_ms}+{args.mt}"
     out_dir = OUT / "e2e" / args.tag / name
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -98,23 +106,30 @@ def main() -> int:
     asr_cmd = [str(NEMO_CUDA if args.asr_device == "gpu" else NEMO_CPU), "serve", "--asr-model",
                str(MODELS / "asr" / str(cand["file"])), "--port", str(ASR_PORT), "--no-ui",
                "--device", "cuda:0" if args.asr_device == "gpu" else "cpu",
-               "--asr.streaming.rnnt_right_context", str(CHUNK_TO_RC[args.chunk_ms]), "--asr.endpointing.enable=true"]
+               "--asr.streaming.rnnt_right_context", str(CHUNK_TO_RC[args.chunk_ms]), "--asr.endpointing.enable=true",
+               "--asr.endpointing.stop_history_eou_ms", str(args.eou_ms)]
     mt_cmd = [str(LLAMA_SERVER), "-m", str(MODELS / "mt" / MT_CANDIDATES[args.mt]), "--host", "127.0.0.1",
-              "--port", str(MT_PORT), "-ngl", "99", "-c", str(CTX), "-np", "1", "--no-webui"]
+              "--port", str(MT_PORT), "-ngl", "99", "-c", str(args.ctx), "-np", "1", "--no-webui"]
     asr = Server("nemo-speech", asr_cmd, f"http://127.0.0.1:{ASR_PORT}/ready", log_path=out_dir / "asr_server.log")
-    mt = Server("llama-server", mt_cmd, f"http://127.0.0.1:{MT_PORT}/health", log_path=out_dir / "mt_server.log")
+    # M4 (NLLB, CTranslate2 CPU) runs in this process; M1-M3 need llama-server
+    mt = None if args.mt == "M4" else Server("llama-server", mt_cmd, f"http://127.0.0.1:{MT_PORT}/health",
+                                            log_path=out_dir / "mt_server.log")
     asr.start()
     try:
-        mt.start()
+        if mt is not None:
+            mt.start()
     except RuntimeError:
         asr.stop()
         raise
-    sampler = MemSampler([asr.pid, mt.pid], baseline)
+    sampler = MemSampler([asr.pid, mt.pid if mt is not None else os.getpid()], baseline)
     sampler.start()
     finals: list[Final] = []
+    partial_arrivals: list[float] = []
     lock = threading.Lock()
     try:
-        translator = LlamaTranslator(args.mt, MODELS / "mt" / MT_CANDIDATES[args.mt])
+        translator: LlamaTranslator | NllbTranslator = (
+            NllbTranslator(MODELS / "mt" / MT_CANDIDATES["M4"]) if mt is None
+            else LlamaTranslator(args.mt, MODELS / "mt" / MT_CANDIDATES[args.mt]))
         translator.translate("Warm-up sentence.")
         pool = ThreadPoolExecutor(max_workers=1)  # translations run one at a time, in arrival order
 
@@ -145,7 +160,10 @@ def main() -> int:
                     async for msg in ws:
                         ev = json.loads(msg)
                         typ = ev.get("type")
-                        if typ == "conversation.item.input_audio_transcription.completed":
+                        if typ == "conversation.item.input_audio_transcription.delta":
+                            if str(ev.get("delta", "")).strip():
+                                partial_arrivals.append(time.perf_counter() - t0)
+                        elif typ == "conversation.item.input_audio_transcription.completed":
                             txt = str(ev.get("transcript", "")).strip()
                             if not txt:
                                 continue
@@ -177,7 +195,8 @@ def main() -> int:
         pool.shutdown(wait=True)
     finally:
         mem = sampler.stop()
-        mt.stop()
+        if mt is not None:
+            mt.stop()
         asr.stop()
 
     per_utt: dict[int, Final] = {}
@@ -187,10 +206,21 @@ def main() -> int:
     e2e = [per_utt[i].mt_done - spans[i][1] for i in sorted(per_utt)]
     asr_part = [per_utt[i].arrival - spans[i][1] for i in sorted(per_utt)]
     mt_part = [per_utt[i].mt_done - per_utt[i].arrival for i in sorted(per_utt)]
+    draft: list[float] = []
+    for i, (s, _) in enumerate(spans):
+        nxt = spans[i + 1][0] if i + 1 < len(spans) else float("inf")
+        first = [t for t in partial_arrivals if s <= t < nxt]
+        if first:
+            draft.append(first[0] - s)
+    missing = [chosen[i].id for i in range(len(chosen)) if i not in per_utt]
     write_jsonl(out_dir / "finals.jsonl", [f.__dict__ for f in finals])
     summary: dict[str, object] = {
         "config": name, "started": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "eou_ms": args.eou_ms, "mt_ctx": args.ctx, "decoding": "greedy",
         "speech_seconds": round(acc, 1), "utterances": len(chosen), "utterances_with_final": len(per_utt),
+        "utterances_without_final": len(missing), "missing_final_ids": missing,
+        "draft_median_s": round(statistics.median(draft), 3) if draft else None,
+        "draft_p90_s": round(pct(draft, 0.9), 3) if draft else None,
         "finals": len(finals), "unassigned_finals": sum(1 for f in finals if f.utt < 0),
         "e2e_median_s": round(statistics.median(e2e), 3) if e2e else None,
         "e2e_p90_s": round(pct(e2e, 0.9), 3) if e2e else None,
@@ -198,7 +228,8 @@ def main() -> int:
         "mt_part_median_s": round(statistics.median(mt_part), 3) if mt_part else None,
         "gpu_baseline_mib": mem.gpu_baseline_mib, "gpu_peak_mib": mem.gpu_peak_mib, "gpu_delta_mib": mem.gpu_delta_mib,
         "rss_peak_mb_both": round(mem.rss_peak_mb, 1), "asr_load_s": round(asr.load_seconds, 2),
-        "mt_load_s": round(mt.load_seconds, 2), "gap_s": args.gap_s,
+        "mt_load_s": round(mt.load_seconds, 2) if mt is not None else None, "gap_s": args.gap_s,
+        "rss_note": "M4: RSS is this Python process (NLLB in-process)" if mt is None else "",
     }
     write_text(out_dir / "summary.json", json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
