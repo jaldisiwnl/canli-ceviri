@@ -1879,3 +1879,51 @@ server_procs=0
 33. **Görev 1'de verilen MT duman/küçük örnek süreleri bağlam 4096 iledir**; Aşama S bağlam 1024 kullanıyor. Eski sayılarla karıştırılmamalı.
 34. **`verify_downloads.py` düzeltmesi**: yayımcının sha256 vermediği küçük dosyalarda (NLLB config.json, shared_vocabulary.json; LFS değil) karşılaştırma yalnız kayıtlı değerle yapılır. 15/15 dosya geçti.
 35. **ctranslate2 kurulu tekerlek CUDA'lı**: M4 kodu `device="cpu"` sabit; ölçülen GPU farkı 5 MiB (duman), 0-286 MiB (Aşama S küçük örnek) — hepsi ±250 MiB gürültü içinde ya da sınırında. "GPU kullanmıyor" demek için bu ölçüm zayıf bir tanıktır; daha güçlü tanık `ctranslate2` süreç belleğinin nvidia-smi süreç listesinde görünmemesi olurdu (WDDM bunu göstermiyor).
+
+### 2026-11-14 12:42:39 +0300 - Asama K (yalniz yaziya dokme)
+
+- komut: `.\.venv\Scripts\python.exe bench\run_stage_k.py --tag K --only asr`
+- cikis kodu: 0 - sure: 1751.2 sn - tam cikti: `out/logs/20261114-131150-Asama-K-yalniz-yaziya-dokme.txt`
+- cikti (son 40 satir):
+```
+[12:42:39] asr/A0-gpu-offline: skipped (already done)
+[12:42:39] asr/A1-gpu-160ms-eou800: skipped (already done)
+[12:42:39] asr/A1-gpu-560ms-eou800: skipped (already done)
+[12:42:39] asr/A1-gpu-1120ms-eou800: skipped (already done)
+[12:42:39] asr/A2-gpu-160ms-eou800: skipped (already done)
+[12:42:39] asr/A2-gpu-560ms-eou800: skipped (already done)
+[12:44:08] asr/A2-gpu-1120ms-eou800: done in 89 s (free RAM before 4.34 GB)
+[12:58:43] asr/A1-cpu-560ms-eou800: done in 875 s (free RAM before 4.33 GB)
+[13:11:33] asr/A1-cpu-1120ms-eou800: done in 770 s (free RAM before 3.18 GB)
+[13:11:42] asr/det-A1-gpu-160ms-a: done in 9 s (free RAM before 3.20 GB)
+[13:11:50] asr/det-A1-gpu-160ms-b: done in 8 s (free RAM before 3.18 GB)
+# Sonuç — Aşama K (kalite), K
+
+`bench/run_stage_k.py` yazar; elle düzenlenmez.
+
+- yazıya dökme kümesi: `testdata/asr/all_manifest.jsonl`; çeviri kümesi: `testdata/mt/race900.jsonl` (ayar dilimi dışında)
+- çözme: açgözlü (bütün çeviri modelleri); çeviri bağlamı 4096; cümle sonu eşiği 800 ms
+- bu çağrının süresi: 1751 sn (atlanan yapılandırmalar dahil)
+
+## Yazıya dökme WER
+
+| yapılandırma | durum | AMI | GigaSpeech | ortalama | yayımlanmış AMI | ±2 içinde |
+|---|---|---|---|---|---|---|
+| A0-gpu-offline | skipped | 10.68 | 8.27 | 9.476 | 11.39 | evet |
+| A1-gpu-160ms-eou800 | skipped | 11.61 | 8.43 | 10.02 | - | - |
+| A1-gpu-560ms-eou800 | skipped | 10.28 | 8.19 | 9.234 | - | - |
+| A1-gpu-1120ms-eou800 | skipped | 10.41 | 8.42 | 9.414 | 11.73 | evet |
+| A2-gpu-160ms-eou800 | skipped | 17.18 | 10.84 | 14.008 | - | - |
+| A2-gpu-560ms-eou800 | skipped | 14.90 | 10.07 | 12.485 | - | - |
+| A2-gpu-1120ms-eou800 | done | 14.63 | 10.13 | 12.377 | - | - |
+| A1-cpu-560ms-eou800 | done | 10.31 | 8.18 | 9.244 | - | - |
+| A1-cpu-1120ms-eou800 | done | 10.41 | 8.44 | 9.427 | 11.73 | evet |
+
+Sıra sınaması (D7, beklenen: WER 160 ≥ 560 ≥ 1120 ms):
+- A1 GPU: [10.02, 9.234, 9.414] → SIRA TERS: ölçüm şüpheli (KART)
+- A2 GPU: [14.008, 12.485, 12.377] → beklenen sırada
+
+## Belirlenimcilik
+
+- C:\Users\Selim\Desktop\canli-ceviri\out\stageK\K\asr\det-A1-gpu-160ms-a vs C:\Users\Selim\Desktop\canli-ceviri\out\stageK\K\asr\det-A1-gpu-160ms-b: hypothesis lines differing: 0 of 28 | DETERMINISTIC
+```

@@ -178,5 +178,19 @@ düşürdü; bunun hata oranına bedeli ölçülmeden eşik seçilemez.
 Bilinen boşluk: kısa eşik cümleleri daha sık böler; bölünmüş cümlenin ÇEVİRİ kalitesine etkisi Faz 1'de ölçülmüyor.
 Bu, Faz 2'nin gerçek kullanım kapısında (10 dakikalık video) iki eşikle denenerek karara bağlanır.
 
+**D16 (14.11.2026 13:16, yazıya dökme WER sonuçları görüldükten SONRA yazıldı) — sıra sınamasına gürültü ölçüsü:**
+Aşama K'de A1'in ortalama WER'i 160 ms 10,02 · 560 ms 9,23 · 1120 ms 9,41 çıktı (`sonuc-K-K.md`). "160 ms en yüksek"
+beklentisi tuttu; "1120 ms en düşük" beklentisi tutmadı (560 ms 0,18 puan daha iyi: 13 482 kelimede 1228'e karşı 1253 hata)
+ve betik "SIRA TERS: ölçüm şüpheli" bastı. Sürüm 1'deki "sıra tersse ölçüm yanlıştır" cümlesi farkın gürültüden büyük
+olup olmadığını sormuyordu; bu kartın eksiğiydi. Kapı gevşetilmiyor, ölçülüyor: 560 ve 1120 ms'nin cümle bazındaki hata
+farkına eşli bootstrap (tohumlu, en az 2000 yeniden örnekleme, kümeler ayrı ve birlikte) uygulanır.
+- %95 aralığı 0'ı içeriyorsa: iki ayar bu veriyle ayırt edilemez; sıra sınaması "kararsız" diye raporlanır, alet şüphesi kalkar.
+- Aralık 0'ı içermiyorsa (560 gerçekten daha iyi): araştırma emri sürer — parça boyu eşlemesi (sunucu günlüğündeki
+  "right=… step=…" satırı), cümle sonu eşiğinin parça sınırıyla etkileşimi, hata türü dökümü (1120 ms'de ekleme 247'ye
+  karşı 202, silme 427'ye karşı 447) incelenir ve sonuç yazılır.
+Aletin doğruluğuna bağımsız kanıtlar (sıra sınamasından ayrı): yayımlanmış AMI sayısına ±2 puan (A0 10,68 / 11,39;
+A1 1120 ms 10,41 / 11,73), belirlenimcilik 0/28 fark, CPU ve GPU aynı ayarda 0,01 puan içinde, A2'de sıra beklendiği gibi.
+Aynı bootstrap A1 ile A2 farkına ve A1 560 ms ile A0 farkına da uygulanır (seçim kuralı 2'nin dayanağı).
+
 Not (değişiklik değil): M3 için jinja biçimi kuralla seçildi (ayar diliminde 48,18; readme 46,83). 1,35 puanlık fark
 60 satırda gürültü olabilir; seçim kuralı "en yüksek" olduğu için sonuç geçerlidir, raporda bu çekinceyle yazılır.
