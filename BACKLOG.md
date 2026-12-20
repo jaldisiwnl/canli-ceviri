@@ -6,6 +6,9 @@
 `- [ ] YYYY-MM-DD | area | what & why deferred`
 
 ## Open
+- [ ] 2026-12-21 | infra | Kurulum (`KUR.cmd` → `scripts/kur.ps1`) yalnız geliştirme makinesinde temiz klasörde sınandı; başka bir Windows'ta (Python'suz, farklı NVIDIA sürücüsü) denenmedi — ilk dış kullanıcının sonucu buraya
+- [ ] 2026-12-21 | app | NVIDIA'sız bilgisayar desteklenmiyor: çeviri sunucusu sabit llama.cpp CUDA derlemesi (`config.py` LLAMA_SERVER, `-ngl 99`); `--cihaz cpu` yalnız yazıya dökmeyi etkiler. CPU / Vulkan derlemesiyle hız ölçülmedi
+- [ ] 2026-12-21 | docs | Depo 21 Ara 2026'da herkese açıldı (Selim kararı); kendi kodumuz için LICENSE dosyası yok — Selim'e sorulacak
 - [ ] 2026-11-14 | app | Faz 2: penceresiz canlı hat (`docs/faz2/SARTNAME.md`) → Selim'in 10 dakikalık gerçek kullanım kapısı
 - [ ] 2026-11-14 | model | Gerçek kullanımda kapanacak ayarlar: gecikme hedefi doğrulaması, parça boyu, nicemleme (Q8_0 / Q4_K_M), oyun modu bütçesi (KART D17)
 - [ ] 2026-11-14 | infra | `tools/zips` (indirilen arşivler, ~1,1 GB; açılmış kopyaları `tools/` altında) silinebilir — Selim'e sorulmadı

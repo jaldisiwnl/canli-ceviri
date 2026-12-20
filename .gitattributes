@@ -1,0 +1,2 @@
+# KUR.cmd is stored byte-for-byte with CRLF so the GitHub ZIP download gives cmd.exe the line endings it expects.
+*.cmd -text

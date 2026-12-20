@@ -2,9 +2,10 @@
 
 ## Bu proje ne
 Bilgisayardan çıkan İngilizce sesi (video, oyun, Discord, her uygulama) anlık olarak Türkçeye çevirip ekranda şeritte
-gösteren masaüstü uygulaması. Tamamen yerel çalışır. Kullanan: yalnız Selim, bu makinede. "canli-ceviri" geçici addır.
-Durum (14 Kas 2026): Faz 1'de modeller seçildi (yazıya dökme Nemotron İngilizce, çeviri Hy-MT2 1.8B); süre/bellek ölçümü
-(Aşama S) ve Faz 2 (penceresiz canlı hat) sırada. Uygulama kodu henüz yok; `bench/` yalnız ölçüm düzeneği.
+gösteren masaüstü uygulaması. Tamamen yerel çalışır. "canli-ceviri" geçici addır.
+Durum (21 Ara 2026): Faz 2 çalışıyor — penceresiz canlı hat, çeviri terminalde akar (`src/canli_ceviri/`); şerit penceresi
+(Faz 3) yapılmadı. Depo 21 Ara 2026'da herkese açıldı; başkası `KUR.cmd` ile kurar (`README.md`). Modeller: yazıya dökme
+Nemotron İngilizce, çeviri Hy-MT2 1.8B. `bench/` model seçimi için ölçüm düzeneği.
 
 ## Yollar
 - Ne istendiği, kararlar, makine sınırları, fazlar: `docs/BAGLAM.md` (işe başlamadan oku)
@@ -19,6 +20,7 @@ Durum (14 Kas 2026): Faz 1'de modeller seçildi (yazıya dökme Nemotron İngili
 
 ## Komutlar
 ```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\kur.ps1               # temiz makinede kurulum (KUR.cmd bunu çağırır); -KisayolYok, -Q4
 .\.venv\Scripts\python.exe run.py                      # canlı çeviri (sistem sesi); Ctrl+C ile kapanır
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\kisayol-olustur.ps1   # masaüstü kısayolu "Canlı Çeviri"yi (yeniden) üretir
 .\.venv\Scripts\python.exe run.py --esik 400           # cümle sonu eşiği 400 ms (diğer seçenekler: run.py --help)
